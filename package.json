@@ -1,6 +1,6 @@
 {
   "name": "hybrid-studio-mobile",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "dependencies": {
     "@capacitor/core": "7.4.3",

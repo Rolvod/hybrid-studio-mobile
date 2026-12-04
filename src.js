@@ -4,6 +4,7 @@ import * as Ru from 'blockly/msg/ru';
 import {pythonGenerator} from 'blockly/python';
 import {javascriptGenerator} from 'blockly/javascript';
 import './style.css';
+import {highlight} from './highlight.js';
 Blockly.setLocale(Ru);
 const $=id=>document.getElementById(id);
 const groups=[['Логика',['controls_if','logic_compare','logic_operation','logic_negate','logic_boolean']],['Циклы',['controls_repeat_ext','controls_whileUntil','controls_for','controls_forEach']],['Числа',['math_number','math_arithmetic','math_random_int','math_round','math_single']],['Текст',['text','text_print','text_join','text_length','text_prompt_ext']],['Списки',['lists_create_with','lists_length','lists_getIndex','lists_setIndex','lists_sort']]];
@@ -20,7 +21,7 @@ ws.addChangeListener(e=>{if(e.type===Blockly.Events.SELECTED){selected=e.newElem
 $('lang').onchange=()=>localStorage.setItem('hs-lang',$('lang').value);
 $('undo').onclick=()=>ws.undo(false);$('redo').onclick=()=>ws.undo(true);
 $('plus').onclick=()=>ws.zoomCenter(1);$('minus').onclick=()=>ws.zoomCenter(-1);$('fit').onclick=()=>ws.zoomToFit();
-$('code').onclick=()=>{try{$('output').textContent=($('lang').value==='python'?pythonGenerator:javascriptGenerator).workspaceToCode(ws)}catch(e){$('output').textContent=String(e)}$('preview').showModal()};
+$('code').onclick=()=>{try{$('output').replaceChildren(highlight(generate()))}catch(e){$('output').textContent=String(e)}$('preview').showModal()};
 $('close').onclick=()=>$('preview').close();
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('output').textContent);$('copy').textContent='Скопировано'}catch(e){$('copy').textContent='Выделите код вручную'}};
 $('project').onclick=()=>$('projectSheet').showModal();$('closeProject').onclick=()=>$('projectSheet').close();$('newProject').onclick=()=>{if(confirm('Удалить все блоки текущего проекта?')){ws.clear();$('projectSheet').close()}};
@@ -31,3 +32,12 @@ let types=q?Object.keys(aliases):category?groups.find(g=>g[0]===category)?.[1]||
 function open(m){mode=m;category='';$('sheetTitle').textContent=m==='context'?'Контекст':'Блоки';$('search').value='';$('categories').replaceChildren();for(const [name] of groups){const b=document.createElement('button');b.dataset.category=name;const idx=groups.findIndex(g=>g[0]===name);const i=document.createElement('span');i.textContent=catIcons[idx];i.style.color=colors[idx];i.className='catIcon';const t=document.createElement('span');t.textContent=name;b.append(i,t);b.onclick=()=>{category=category===name?'':name;for(const el of $('categories').children)el.classList.toggle('active',el.dataset.category===category);render()};$('categories').append(b)}render();$('sheet').showModal()}
 $('quickContext').onclick=()=>open('context');$('blocks').onclick=()=>open('all');$('context').onclick=()=>open('context');$('searchOpen').onclick=()=>{open('all');$('search').focus()};$('closeSheet').onclick=()=>$('sheet').close();$('search').oninput=render;
 new ResizeObserver(()=>Blockly.svgResize(ws)).observe($('workspace'));
+
+function generate(){return ($('lang').value==='python'?pythonGenerator:javascriptGenerator).workspaceToCode(ws)}
+let runner=null,runTimer=null;
+function log(t){$('terminal').textContent+=String(t)+'\n';$('terminal').scrollTop=$('terminal').scrollHeight}
+function stop(message){if(runner)runner.terminate();runner=null;clearTimeout(runTimer);$('stdinRow').hidden=true;if(message)log(message)}
+function run(){stop();$('terminal').textContent='';$('copy').textContent='Копировать';if($('preview').open)$('preview').close();if(!$('console').open)$('console').showModal();let code;try{code=generate()}catch(e){log('Ошибка генерации: '+e.message);return}log('Запуск '+$('lang').value+'…');runner=new Worker(new URL('./runner.js',import.meta.url),{type:'module'});runner.onmessage=e=>{const m=e.data;if(m.kind==='input'){log(m.text);$('stdinRow').hidden=false;$('stdin').focus()}else if(m.kind==='done'){stop('Программа завершена')}else if(m.kind==='error'){log('Ошибка: '+m.text);stop()}else log(m.text)};runner.onerror=e=>stop('Ошибка среды: '+e.message);runner.postMessage({lang:$('lang').value,code});runTimer=setTimeout(()=>stop('Остановлено: лимит выполнения 30 секунд'),30000)}
+$('run').onclick=run;$('runCode').onclick=run;$('stopRun').onclick=()=>stop('Остановлено');$('closeConsole').onclick=()=>{stop();$('console').close()};$('console').addEventListener('cancel',()=>stop());$('sendInput').onclick=()=>{if(runner)runner.postMessage({input:$('stdin').value});$('stdin').value='';$('stdinRow').hidden=true};
+$('exportProject').onclick=()=>{const data=JSON.stringify({format:'hybrid-mobile',version:1,lang:$('lang').value,workspace:Blockly.serialization.workspaces.save(ws)},null,2);const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='hybrid-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('importProject').onclick=()=>$('projectFile').click();$('projectFile').onchange=async()=>{const f=$('projectFile').files[0];if(!f)return;const backup=Blockly.serialization.workspaces.save(ws);try{const d=JSON.parse(await f.text());if(d.format!=='hybrid-mobile'||!d.workspace||!['python','javascript'].includes(d.lang))throw Error('Неверный формат проекта');if(!confirm('Заменить текущий проект?'))return;Blockly.serialization.workspaces.load(d.workspace,ws);$('lang').value=d.lang;localStorage.setItem('hs-lang',d.lang);$('projectSheet').close()}catch(e){Blockly.serialization.workspaces.load(backup,ws);alert('Импорт: '+e.message)}finally{$('projectFile').value=''}};

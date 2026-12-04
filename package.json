@@ -1,17 +1,18 @@
 {
   "name": "hybrid-studio-mobile",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "dependencies": {
     "@capacitor/core": "7.4.3",
     "@capacitor/android": "7.4.3",
-    "blockly": "12.5.1"
+    "blockly": "12.5.1",
+    "pyodide": "0.27.7"
   },
   "devDependencies": {
     "@capacitor/cli": "7.4.3",
     "vite": "6.4.1"
   },
   "scripts": {
-    "build": "vite build && cp -R node_modules/blockly/media dist/media"
+    "build": "vite build && cp -R node_modules/blockly/media dist/media && mkdir -p dist/python && cp node_modules/pyodide/pyodide.asm.js node_modules/pyodide/pyodide.asm.wasm node_modules/pyodide/python_stdlib.zip node_modules/pyodide/pyodide-lock.json dist/python/"
   }
 }

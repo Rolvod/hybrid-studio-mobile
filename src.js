@@ -1,0 +1,20 @@
+import * as Blockly from 'blockly';
+import 'blockly/blocks';
+import * as Ru from 'blockly/msg/ru';
+import {pythonGenerator} from 'blockly/python';
+import {javascriptGenerator} from 'blockly/javascript';
+import './style.css';
+Blockly.setLocale(Ru);
+const $=id=>document.getElementById(id);
+const groups=[['Логика',['controls_if','logic_compare','logic_operation','logic_negate','logic_boolean']],['Циклы',['controls_repeat_ext','controls_whileUntil','controls_for','controls_forEach']],['Числа',['math_number','math_arithmetic','math_random_int','math_round','math_single']],['Текст',['text','text_print','text_join','text_length','text_prompt_ext']],['Списки',['lists_create_with','lists_length','lists_getIndex','lists_setIndex','lists_sort']]];
+const toolbox={kind:'categoryToolbox',contents:[...groups.map(([name,types],i)=>({kind:'category',name,colour:[210,120,230,160,260][i],contents:types.map(type=>({kind:'block',type}))})),{kind:'category',name:'Переменные',custom:'VARIABLE',colour:330},{kind:'category',name:'Функции',custom:'PROCEDURE',colour:290}]};
+const ws=Blockly.inject('workspace',{toolbox,theme:Blockly.Themes.Dark,renderer:'zelos',trashcan:true,zoom:{controls:true,wheel:false,pinch:true,startScale:.8,minScale:.35,maxScale:2},move:{scrollbars:true,drag:true,wheel:false}});
+try{const s=localStorage.getItem('hs-mobile');if(s)Blockly.serialization.workspaces.load(JSON.parse(s),ws);$('lang').value=localStorage.getItem('hs-lang')||'python';}catch(e){console.warn(e)}
+ws.addChangeListener(e=>{if(!e.isUiEvent)try{localStorage.setItem('hs-mobile',JSON.stringify(Blockly.serialization.workspaces.save(ws)))}catch(e){console.warn(e)}});
+$('lang').onchange=()=>localStorage.setItem('hs-lang',$('lang').value);
+$('undo').onclick=()=>ws.undo(false);$('redo').onclick=()=>ws.undo(true);
+$('code').onclick=()=>{try{$('output').textContent=($('lang').value==='python'?pythonGenerator:javascriptGenerator).workspaceToCode(ws)}catch(e){$('output').textContent=String(e)}$('preview').showModal()};
+$('close').onclick=()=>$('preview').close();
+const aliases={controls_if:'если условие if',controls_repeat_ext:'повтор цикл repeat',controls_whileUntil:'пока while цикл',controls_for:'цикл for',controls_forEach:'каждый элемент',logic_compare:'сравнить равно больше меньше',logic_operation:'и или',logic_negate:'не',logic_boolean:'истина ложь',math_number:'число',math_arithmetic:'сложить вычесть умножить делить',math_random_int:'случайное число random',math_round:'округлить',math_single:'корень математика',text:'строка текст',text_print:'вывести печать print console log',text_join:'соединить строки',text_length:'длина текста',text_prompt_ext:'ввод input',lists_create_with:'создать массив список array',lists_length:'длина массива',lists_getIndex:'получить элемент',lists_setIndex:'добавить изменить элемент массива',lists_sort:'сортировать массив'};
+$('search').oninput=()=>{const q=$('search').value.trim().toLowerCase();$('results').replaceChildren();if(!q)return;for(const [type,label] of Object.entries(aliases).filter(([t,l])=>q.split(/\s+/).every(w=>(t+' '+l).includes(w))).slice(0,8)){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{const block=ws.newBlock(type);block.initSvg();block.render();const m=ws.getMetrics();block.moveBy((m.viewLeft+40)/ws.scale,(m.viewTop+40)/ws.scale);$('search').value='';$('results').replaceChildren();};$('results').append(b)}};
+new ResizeObserver(()=>Blockly.svgResize(ws)).observe($('workspace'));

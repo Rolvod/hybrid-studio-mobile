@@ -1,0 +1,17 @@
+{
+  "name": "hybrid-studio-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/core": "7.4.3",
+    "@capacitor/android": "7.4.3",
+    "blockly": "12.5.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3",
+    "vite": "6.4.1"
+  },
+  "scripts": {
+    "build": "vite build"
+  }
+}

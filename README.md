@@ -4,7 +4,7 @@
 
 [Русская версия](README.ru.md) · [Android builds](https://github.com/Rolvod/hybrid-studio-mobile/actions) · [Desktop edition](https://github.com/Rolvod/hybrid-studio)
 
-**Current version: 0.5.4 — VISUAL CATALOG**
+**Current version: 0.5.5 — PREVIEW FIX**
 
 Hybrid Studio: Pocket Edition is a touch-first visual programming environment for Android. Build algorithms with blocks, generate real Python or JavaScript source code, and execute programs directly on your phone. You control the logic; the editor handles syntax.
 
@@ -57,6 +57,7 @@ This is not a complete desktop port. Native Python packages, Node.js APIs and so
 | 0.5.2 | INPUT REWORK |
 | 0.5.3 | POLISH |
 | 0.5.4 | VISUAL CATALOG |
+| 0.5.5 | PREVIEW FIX |
 
 ## The Hybrid ecosystem
 

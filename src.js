@@ -52,8 +52,8 @@ function makePreview(type,fields){
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
    svg.setAttribute('viewBox',[bounds.x-4,bounds.y-4,bounds.width+8,bounds.height+8].join(' '));
    svg.setAttribute('width',String(bounds.width+8));svg.setAttribute('height',String(bounds.height+8));
-   svg.setAttribute('aria-hidden','true');svg.classList.add('catalogBlockSvg');
-   const clone=root.cloneNode(true);clone.removeAttribute('transform');svg.append(clone);
+   svg.setAttribute('aria-hidden','true');svg.setAttribute('preserveAspectRatio','xMinYMin meet');svg.style.aspectRatio=(bounds.width+8)+' / '+(bounds.height+8);svg.style.width='min(100%, '+(bounds.width+8)+'px)';svg.classList.add('catalogBlockSvg');
+   const clone=root.cloneNode(true);clone.removeAttribute('transform');for(const el of clone.querySelectorAll('text')){const original=root.querySelectorAll('text')[Array.from(clone.querySelectorAll('text')).indexOf(el)];if(original){const st=getComputedStyle(original);el.style.fontFamily=st.fontFamily;el.style.fontSize=st.fontSize;el.style.fontWeight=st.fontWeight;el.style.fill=st.fill;}}svg.append(clone);
    previewCache.set(key,svg);return svg.cloneNode(true);
   }finally{b.dispose(false)}
  }finally{Blockly.Events.enable()}

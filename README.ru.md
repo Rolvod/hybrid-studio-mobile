@@ -4,7 +4,7 @@
 
 [English](README.md) · [Сборки Android](https://github.com/Rolvod/hybrid-studio-mobile/actions) · [Настольная версия](https://github.com/Rolvod/hybrid-studio)
 
-**Текущая версия: 0.5.4 — VISUAL CATALOG**
+**Текущая версия: 0.5.5 — PREVIEW FIX**
 
 Hybrid Studio: Pocket Edition — визуальная среда программирования для Android, адаптированная под сенсорное управление. Собирайте алгоритмы из блоков, получайте настоящий код Python или JavaScript и запускайте программы прямо на телефоне. Вы определяете логику, редактор помогает с синтаксисом.
 
@@ -57,6 +57,7 @@ Blockly и Vite обеспечивают работу редактора, Capaci
 | 0.5.2 | INPUT REWORK |
 | 0.5.3 | POLISH |
 | 0.5.4 | VISUAL CATALOG |
+| 0.5.5 | PREVIEW FIX |
 
 ## Экосистема Hybrid
 

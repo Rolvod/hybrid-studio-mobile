@@ -13,3 +13,9 @@ footer button{min-width:0;padding:6px 2px}footer span{font-size:10px}#run{color:
 .catalogBlockSvg{display:block;max-width:100%;height:auto;max-height:112px;overflow:visible;flex:none}
 .previewWorkspace{position:fixed;left:-12000px;top:0;width:1000px;height:600px;pointer-events:none}
 @media(min-width:600px){#results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Do not shrink grid tracks or clip SVG previews to a fixed height. */
+#results{flex:1 1 0;grid-auto-rows:max-content;align-items:start}
+#results .blockCard{height:auto;min-height:84px;overflow:visible}
+#results .blockPreview{display:block;flex:0 0 auto;width:100%;height:auto;min-height:36px;overflow:visible}
+#results .catalogBlockSvg{display:block;height:auto;max-height:none;max-width:100%;overflow:visible}

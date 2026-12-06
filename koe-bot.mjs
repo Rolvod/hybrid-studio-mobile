@@ -13,15 +13,15 @@ const queries=[
  ['max','hs_unary','max'],['максимум','hs_unary','max'],['min','hs_unary','min'],['минимум','hs_unary','min'],
  ['добавить элемент в список','hs_listop','append'],['добавить в массив','hs_listop','append'],['добавиить в массив','hs_listop','append'],['append','hs_listop','append'],
  ['удалить значение из списка','hs_listop','remove'],['расширить список','hs_listop','extend'],['сортировать список','hs_sort','sort'],['развернуть список','hs_sort','reverse'],['очистить список','hs_sort','clear'],
- ['число','math_number'],['арифметика','math_arithmetic'],['вывести','text_print'],['строка','text'],['если','controls_if'],['пока','controls_whileUntil'],['длина списка','lists_length']
+ ['суммировать список','hs_unary','sum'],['суммирование массива','hs_unary','sum'],['наибольший элемент','hs_unary','max'],['наименьший элемент','hs_unary','min'],['добавить значение в конец списка','hs_listop','append'],['удалить элемент по значению','hs_listop','remove'],['число','math_number'],['арифметика','math_arithmetic'],['вывести','text_print'],['строка','text'],['если','controls_if'],['пока','controls_whileUntil'],['длина списка','lists_length']
 ];
 async function session(name,fn){
  const context=await browser.newContext({viewport:{width:393,height:780},isMobile:true,hasTouch:true,acceptDownloads:true});
  const p=await context.newPage();p.setDefaultTimeout(4000);const errors=[],actions=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.type()==='confirm'?d.accept():d.dismiss());
- const record=async(label,f)=>{const start=Date.now();actions.push(label);let detail,status='PASS';try{detail=await f();}catch(e){status='FAIL';detail=String(e);}
+ const record=async(label,f)=>{const start=Date.now();actions.push(label);let detail,status='PASS';try{detail=await f();}catch(e){status=e.name==='TimeoutError'||String(e).includes('BOT_SETUP:')?'BLOCKED':'FAIL';detail=String(e);}
  const id=results.length+1;const row={id,session:name,label,status,detail,ms:Date.now()-start,seed,actions:actions.slice(-40)};
- if(status==='FAIL'){row.screenshot='failure-'+id+'.png';await p.screenshot({path:out+'/'+row.screenshot}).catch(()=>{delete row.screenshot});row.workspace=await p.evaluate(()=>localStorage.getItem('hs-mobile')).catch(()=>null);}
+ if(status!=='PASS'){row.screenshot='failure-'+id+'.png';await p.screenshot({path:out+'/'+row.screenshot}).catch(()=>{delete row.screenshot});row.workspace=await p.evaluate(()=>localStorage.getItem('hs-mobile')).catch(()=>null);}
  results.push(row);console.log('['+status+'] '+name+' '+label+' '+JSON.stringify(detail??''));};
  try{await p.goto('http://127.0.0.1:4173');await p.locator('#workspace svg').first().waitFor();await fn(p,record);await record('No uncaught page errors',()=>assert.deepEqual(errors,[]));}
  catch(e){await record('Session infrastructure',()=>{throw e});}finally{await context.close();}
@@ -53,8 +53,8 @@ const val=block=>({block}), number=n=>({type:'math_number',fields:{NUM:n}});
 const output=b=>({type:'text_print',inputs:{TEXT:val(b)}});
 const fixture=(lang,blocks,variables=[])=>({version:lang==='python'?2:3,...(lang==='javascript'?{language:lang}:{}),workspace:{variables,blocks:{languageVersion:0,blocks}}});
 async function load(p,d){await click(p,'project');await p.locator('#projectFile').setInputFiles({name:'deep.hybrid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});await p.locator('#projectSheet').waitFor({state:'hidden'});}
-async function selectBlock(p,id){const b=p.locator('#workspace [data-id="'+id+'"]').first();await b.scrollIntoViewIfNeeded();await b.click({position:{x:12,y:12}});await p.locator('#quickContext').waitFor({state:'visible'});}
-async function contextRows(p,id,socket,q=''){await selectBlock(p,id);await click(p,'context');await p.locator('#sockets').getByRole('button',{name:socket,exact:true}).click();const rows=await search(p,q);await click(p,'closeSheet');return rows;}
+async function selectBlock(p,id){await click(p,'fit');const b=p.locator('#workspace [data-id="'+id+'"]').first();const path=b.locator('path.blocklyPath').first();await path.waitFor({state:'visible'});const point=await path.evaluate(e=>{const b=e.getBoundingClientRect();for(let y=4;y<b.height;y+=5)for(let x=4;x<b.width;x+=5){const hit=document.elementFromPoint(b.x+x,b.y+y);if(hit===e)return {x:b.x+x,y:b.y+y};}return null;});if(!point)throw Error('BOT_SETUP: no visible hit point for '+id);await p.mouse.click(point.x,point.y);await p.locator('#quickContext').waitFor({state:'visible'});}
+async function contextRows(p,id,socket,q=''){try{if(await p.locator('#sheet').evaluate(e=>e.open))await click(p,'closeSheet');await selectBlock(p,id);await click(p,'quickContext');await p.locator('#sheet').waitFor({state:'visible'});assert.equal(await p.locator('#sheetTitle').innerText(),'Контекст','BOT_SETUP: wrong mode');const btn=p.locator('#sockets').getByRole('button',{name:socket,exact:true});await btn.click();await p.locator('#search').fill(q);assert.ok(await p.locator('#sheet').evaluate(e=>e.open),'BOT_SETUP: sheet closed');return await p.locator('#results .blockCard').evaluateAll(es=>es.map(e=>({label:e.querySelector('.blockCardTitle')?.textContent,type:e.querySelector('.blockPreview')?.dataset.type,fields:JSON.parse(e.querySelector('.blockPreview')?.dataset.fields||'{}')})));}finally{if(await p.locator('#sheet').evaluate(e=>e.open))await click(p,'closeSheet');}}
 for(const lang of ['python','javascript']){
  const prefix=lang==='python'?'hs_':'js_',sc=prefix+'scope_',oop=prefix+'oop_';
  const local=name=>({type:sc+'get',fields:{NAME:name}});
@@ -111,10 +111,10 @@ await session('CHAOS',async(p,check)=>{
 }finally{
  await browser.close();
  const passed=results.filter(r=>r.status==='PASS').length;
- const report={mode,seed,passed,failed:results.length-passed,total:results.length,results};
+ const blocked=results.filter(r=>r.status==='BLOCKED').length; const failed=results.filter(r=>r.status==='FAIL').length; const groups={};for(const r of results.filter(r=>r.status!=='PASS')){const k=r.status+' '+r.label;groups[k]=(groups[k]||0)+1;} const report={mode,seed,passed,failed,blocked,total:results.length,groups,results};
  await writeFile(out+'/report.json',JSON.stringify(report,null,2));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- await writeFile(out+'/index.html','<!doctype html><meta charset="utf-8"><title>KOE BOT</title><style>body{font:16px system-ui;background:#141b26;color:#eee;padding:20px}details{padding:10px;border-bottom:1px solid #555}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#9cf}.FAIL{color:#ff9292}.PASS{color:#9eebae}</style><h1>KOE BOT — '+esc(mode)+'</h1><p>'+passed+'/'+results.length+' passed; seed '+seed+'</p>'+results.map(r=>'<details><summary class="'+r.status+'">'+esc(r.status+' '+r.session+' '+r.label)+'</summary><pre>'+esc(JSON.stringify(r,null,2))+'</pre>'+(r.screenshot?'<a href="'+r.screenshot+'">Screenshot</a>':'')+'</details>').join(''));
+ await writeFile(out+'/index.html','<!doctype html><meta charset="utf-8"><title>KOE BOT</title><style>body{font:16px system-ui;background:#141b26;color:#eee;padding:20px}details{padding:10px;border-bottom:1px solid #555}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#9cf}.BLOCKED{color:#ffd080}.FAIL{color:#ff9292}.PASS{color:#9eebae}</style><h1>KOE BOT — '+esc(mode)+'</h1><p>'+passed+'/'+results.length+' passed; failed '+failed+'; blocked '+blocked+'; seed '+seed+'</p>'+results.map(r=>'<details><summary class="'+r.status+'">'+esc(r.status+' '+r.session+' '+r.label)+'</summary><pre>'+esc(JSON.stringify(r,null,2))+'</pre>'+(r.screenshot?'<a href="'+r.screenshot+'">Screenshot</a>':'')+'</details>').join(''));
  console.log('KOE BOT: '+passed+'/'+results.length+' passed');
  if(!results.length||passed!==results.length)process.exitCode=1;
 }

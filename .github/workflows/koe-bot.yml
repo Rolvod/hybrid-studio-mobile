@@ -18,7 +18,7 @@ permissions:
 jobs:
   koe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +30,7 @@ jobs:
       - run: npm run build
       - name: Run KOE BOT
         env:
-          KOE_MODE: ${{ inputs.mode || 'quick' }}
+          KOE_MODE: ${{ inputs.mode || 'overdrive' }}
           KOE_SEED: ${{ inputs.seed || '38192' }}
         run: |
           npx vite preview --host 127.0.0.1 --port 4173 --strictPort > koe-server.log 2>&1 &

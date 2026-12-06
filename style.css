@@ -19,3 +19,5 @@ footer button{min-width:0;padding:6px 2px}footer span{font-size:10px}#run{color:
 #results .blockCard{height:auto;min-height:84px;overflow:visible}
 #results .blockPreview{display:block;flex:0 0 auto;width:100%;height:auto;min-height:36px;overflow:visible}
 #results .catalogBlockSvg{display:block;height:auto;max-height:none;max-width:100%;overflow:visible}
+
+#sockets{display:flex;gap:6px;overflow:auto;flex:none;padding:4px 0}#sockets button{white-space:nowrap;min-height:36px}#sockets button.active{border-color:#8db8ff;background:#36567d}

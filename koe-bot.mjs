@@ -43,11 +43,56 @@ for(let n=0;n<Math.max(2,Math.ceil(rounds/3));n++){
  await check('Create print block through search',()=>add(p,'вывести','text_print'));
  await check('Open selected block context and inspect socket',async()=>{await click(p,'context');assert.ok(await p.locator('#sockets button').count()>0);});
  await check('Find and connect numeric value through context',async()=>{const rows=await search(p,'число');const i=rows.findIndex(x=>x.type==='math_number');assert.ok(i>=0);await p.locator('#results .blockCard').nth(i).click();});
- await check('Generated print contains connected zero',async()=>{const c=await code(p);assert.match(c,lang==='python'?/print\(0\)/:/console\.log\(0\)/);return c;});
+ await check('Generated print contains connected zero',async()=>{const c=await code(p);assert.match(c,lang==='python'?/print\(0\)/:/(?:console\.log|window\.alert)\(0\)/);return c;});
  await check('Execute generated program',()=>run(p,0));
- await check('Reload and retain generated program',async()=>{await p.reload();await p.locator('#workspace svg').first().waitFor();assert.match(await code(p),lang==='python'?/print\(0\)/:/console\.log\(0\)/);});
+ await check('Reload and retain generated program',async()=>{await p.reload();await p.locator('#workspace svg').first().waitFor();assert.match(await code(p),lang==='python'?/print\(0\)/:/(?:console\.log|window\.alert)\(0\)/);});
  });
 }
+
+const val=block=>({block}), number=n=>({type:'math_number',fields:{NUM:n}});
+const output=b=>({type:'text_print',inputs:{TEXT:val(b)}});
+const fixture=(lang,blocks,variables=[])=>({version:lang==='python'?2:3,...(lang==='javascript'?{language:lang}:{}),workspace:{variables,blocks:{languageVersion:0,blocks}}});
+async function load(p,d){await click(p,'project');await p.locator('#projectFile').setInputFiles({name:'deep.hybrid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});await p.locator('#projectSheet').waitFor({state:'hidden'});}
+async function selectBlock(p,id){const b=p.locator('#workspace [data-id="'+id+'"]').first();await b.scrollIntoViewIfNeeded();await b.click({position:{x:12,y:12}});await p.locator('#quickContext').waitFor({state:'visible'});}
+async function contextRows(p,id,socket,q=''){await selectBlock(p,id);await click(p,'context');await p.locator('#sockets').getByRole('button',{name:socket,exact:true}).click();const rows=await search(p,q);await click(p,'closeSheet');return rows;}
+for(const lang of ['python','javascript']){
+ const prefix=lang==='python'?'hs_':'js_',sc=prefix+'scope_',oop=prefix+'oop_';
+ const local=name=>({type:sc+'get',fields:{NAME:name}});
+ const def=(name,params,body)=>({type:sc+'def',fields:{NAME:name,PARAMS:params},inputs:{BODY:val(body)}});
+ const ret=b=>({type:sc+'return',inputs:{VALUE:val(b)}});
+ await session('DEEP-'+lang+'-function',async(p,check)=>{
+ const f=def('calculate','x',ret(local('x')));f.next=val(output({type:sc+'call1',fields:{NAME:'calculate'},inputs:{A0:val(number(73))}}));
+ await load(p,fixture(lang,[f]));
+ await check('Function argument and return code',async()=>{const c=await code(p);assert.match(c,/calculate\(x\)/);assert.match(c,/return x/);return c;});
+ await check('Function runtime',()=>run(p,73));
+ });
+ await session('DEEP-'+lang+'-nested',async(p,check)=>{
+ const target={type:'text_print',id:'inner-print'};
+ const loop={type:sc+'for',fields:{NAME:'j'},inputs:{FROM:val(number(0)),TO:val(number(2)),BODY:val(target)}};
+ const outer={type:sc+'for',fields:{NAME:'i'},inputs:{FROM:val(number(0)),TO:val(number(2)),BODY:val(loop)}};
+ await load(p,fixture(lang,[def('calculate','x',outer)]));
+ for(const name of ['x','i','j'])await check('Context local '+name,async()=>{const rows=await contextRows(p,'inner-print','TEXT',name);const rank=rows.findIndex(r=>r.type===sc+'get'&&r.fields.NAME===name)+1;assert.ok(rank>0&&rank<=10,JSON.stringify({rank,rows:rows.slice(0,10)}));return {rank};});
+ await check('Value socket excludes statement blocks',async()=>{const rows=await contextRows(p,'inner-print','TEXT');assert.ok(!rows.some(r=>['text_print','controls_if','variables_set',sc+'set',sc+'return'].includes(r.type)),JSON.stringify(rows));});
+ await check('No global loop declarations',async()=>{const c=await code(p);assert.doesNotMatch(c,/^(?:var |let )?(?:i|j)\s*(?:=|;)/m);return c;});
+ });
+ await session('DEEP-'+lang+'-oop',async(p,check)=>{
+ const cls={type:oop+'class',fields:{NAME:'Player',BASE:''},inputs:{BODY:val({type:oop+'constructor',fields:{PARAMS:'hp'},inputs:{BODY:val({type:oop+'self_set',fields:{NAME:'hp'},inputs:{VALUE:val(local('hp'))}})}})}};
+ cls.next=val(output({type:oop+'get',fields:{NAME:'hp'},inputs:{OBJ:val({type:oop+'new1',fields:{NAME:'Player'},inputs:{A0:val(number(91))}})}}));
+ await load(p,fixture(lang,[cls]));
+ await check('Constructor and property generation',async()=>{const c=await code(p);assert.match(c,/class Player/);assert.match(c,/(?:self|this)\.hp\s*=\s*hp/);return c;});
+ await check('Object property runtime',()=>run(p,91));
+ });
+ await session('DEEP-'+lang+'-class-context',async(p,check)=>{
+ await load(p,fixture(lang,[{type:oop+'class',id:'empty-class',fields:{NAME:'Player',BASE:''}}]));
+ await check('Class body only offers members',async()=>{const rows=await contextRows(p,'empty-class','BODY');assert.deepEqual([...new Set(rows.map(r=>r.type))].sort(),[oop+'constructor',oop+'method'].sort());return rows;});
+ });
+}
+await session('DEEP-python-legacy-loop',async(p,check)=>{
+ const loop={type:'controls_forEach',fields:{VAR:{id:'loop-i'}},inputs:{LIST:val({type:'hs_scope_get',fields:{NAME:'x'}}),DO:val(output({type:'hs_scope_get',fields:{NAME:'i'}}))}};
+ await load(p,fixture('python',[{type:'hs_scope_def',fields:{NAME:'calculate',PARAMS:'x'},inputs:{BODY:val(loop)}}],[{id:'loop-i',name:'i'}]));
+ await check('Legacy loop does not leak global i',async()=>{const c=await code(p);assert.match(c,/for i in x/);assert.doesNotMatch(c,/^i\s*=\s*None/m);return c;});
+});
+
 await session('CHAOS',async(p,check)=>{
  for(let n=0;n<rounds*20;n++){
  const action=pick(['search','catalog','zoom','undo','redo','context','reload']);

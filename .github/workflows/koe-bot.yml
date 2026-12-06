@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'koe-bot.mjs'
+      - 'src.js'
+      - 'core-search.js'
       - '.github/workflows/koe-bot.yml'
   workflow_dispatch:
     inputs:

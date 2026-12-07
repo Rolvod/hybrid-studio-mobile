@@ -1,6 +1,6 @@
 {
   "name": "hybrid-studio-mobile",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "dependencies": {
     "@capacitor/core": "7.4.3",
@@ -14,6 +14,6 @@
     "vite": "6.4.1"
   },
   "scripts": {
-    "build": "vite build && cp -R node_modules/blockly/media dist/media && mkdir -p dist/python && cp node_modules/pyodide/pyodide.asm.js node_modules/pyodide/pyodide.asm.wasm node_modules/pyodide/python_stdlib.zip node_modules/pyodide/pyodide-lock.json dist/python/"
+    "build": "vite build && cp -R node_modules/blockly/media dist/media && mkdir -p dist/python && cp node_modules/pyodide/pyodide.asm.js node_modules/pyodide/pyodide.asm.wasm node_modules/pyodide/python_stdlib.zip node_modules/pyodide/pyodide-lock.json dist/python/ && node scripts/python-wheels.mjs"
   }
 }

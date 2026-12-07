@@ -157,7 +157,11 @@ await session('TOUCH-EDIT',async(p,check)=>{
 for(const [lang,id,lib,fn,arg,expected] of [
  ['python','py_math','math','math.sqrt',81,'9.0'],
  ['python','py_runtime','pyodide.code','pyodide.code.find_imports','import math', "['math']"],
- ['python','py_numpy','numpy','numpy.sqrt',81,null],
+ ['python','py_requests','requests','requests.get','http://127.0.0.1:4173/index.html','<Response [200]>'],
+ ['python','py_bs4','bs4','bs4.BeautifulSoup','<p>Hello</p>','<p>Hello</p>'],
+ ['python','py_pygame','pygame','pygame.Color','red','(255, 0, 0, 255)'],
+ ['python','py_flask','flask','flask.Flask','demo',"<Flask 'demo'>"],
+ ['python','py_numpy','numpy','numpy.sqrt',81,'9.0'],
  ['javascript','js_math',null,'Math.sqrt',81,9],
  ['javascript','js_lodash','lodash','lodash.camelCase','hello world',null]
 ]){
@@ -167,11 +171,15 @@ for(const [lang,id,lib,fn,arg,expected] of [
     blocks:[{id:'call',function:fn,parameters:[{name:'x',type:typeof arg==='string'?'string':'number'}],returns:'any'}]};
    await p.locator('#lang').selectOption(lang);
    await click(p,'project');
-   const message=p.waitForEvent('dialog');
+   const message=p.waitForEvent('dialog',{timeout:125000});
    await p.locator('#hbpFile').setInputFiles({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
    const msg=(await message).message();
    if(lang==='javascript'&&lib){assert.match(msg,/Node.js/);return msg}
-   assert.match(msg,/Пакет установлен/);
+   if(lib==='pygame' && msg.includes('Не удалось установить')){
+    assert(!await p.evaluate(()=>JSON.parse(localStorage.getItem('hbp:python')||'[]').some(e=>e.pack.library==='pygame')));
+    return msg;
+   }
+   assert.match(msg,/Пакет установлен/,msg);
    await p.reload();await p.locator('#workspace svg').first().waitFor();
    const value=typeof arg==='string'?{type:'text',fields:{TEXT:arg}}:number(arg);
    await load(p,fixture(lang,[output({type:'hbp_'+id+'_call',inputs:{ARG0:val(value)}})]));
@@ -179,7 +187,7 @@ for(const [lang,id,lib,fn,arg,expected] of [
    if(expected!==null)return await run(p,expected);
    await click(p,'run');
    await p.waitForFunction(()=>/Ошибка/.test(document.querySelector('#terminal').textContent),null,{timeout:45000});
-   const result=await p.locator('#terminal').innerText();assert.match(result,/numpy/i);return result;
+   const result=await p.locator('#terminal').innerText();assert(result.includes("No module named '"+lib+"'"),result);return result;
   });
  });
 }

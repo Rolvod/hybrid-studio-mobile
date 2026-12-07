@@ -4,6 +4,9 @@ const packs=new Map();
 const types={string:'текст',number:'число',integer:'целое число',boolean:'истина или ложь',array:'список',any:'произвольное значение',void:'выполняет действие',String:'текст',Number:'число',Boolean:'истина или ложь',Array:'список'};
 const html='from bs4 import BeautifulSoup\nsoup = BeautifulSoup("<h1>Привет</h1>", "html.parser")';
 const libraryLessons={
+ 'Response.text':{description:'Берёт тело HTTP-ответа в виде строки. Эту строку можно передать в парсер HTML.',returns:'Текст страницы.',code:'import requests\nr = requests.get("https://example.org", timeout=10)\nprint(r.text[:80])',output:'Первые 80 символов ответа. Текст зависит от страницы.'},
+ 'BeautifulSoup.select_one':{description:'Ищет первый элемент по CSS-селектору. Например, h1 означает первый заголовок h1.',returns:'Найденный тег или None, если совпадений нет.',code:html+'\nheading = soup.select_one("h1")\nif heading:\n    print(heading.get_text())',output:'Привет'},
+
  'requests.get':{description:'Запрашивает страницу по адресу. Сохрани ответ в переменную, чтобы посмотреть статус или прочитать HTML.',returns:'Response — объект ответа. Поле .text содержит текст страницы.',code:'import requests\nresponse = requests.get("https://example.org", timeout=10)\nresponse.raise_for_status()\nprint(response.status_code)',output:'200 при успешном ответе со статусом 200.',next:'Передай response.text в BeautifulSoup вместе с "html.parser".'},
  'bs4.BeautifulSoup':{description:'Разбирает строку HTML в дерево, по которому можно искать элементы.',returns:'BeautifulSoup — разобранный документ.',code:html+'\nheading = soup.select_one("h1")\nif heading:\n    print(heading.get_text(strip=True))',output:'Привет',next:'Для загруженной страницы подставь response.text вместо строки HTML.'},
  'flask.Flask':{description:'Создаёт приложение Flask. Затем к нему можно привязать адрес и функцию, которая отвечает посетителю.',returns:'Flask — объект приложения.',code:'from flask import Flask\napp = Flask(__name__)\n\n@app.get("/")\ndef home():\n    return "Привет"\n\nwith app.test_client() as client:\n    print(client.get("/").get_data(as_text=True))',output:'Привет',next:'В примере test_client отправляет запрос внутри программы. Для отдельного сервера на ПК используй app.run().'}
@@ -44,14 +47,15 @@ function show(B,node,label,lang){
  const dialog=document.createElement('dialog');dialog.className='hsBlockHelp';
  const heading=document.createElement('h2'),close=document.createElement('button');heading.textContent=label||node.type;close.textContent='Закрыть';close.onclick=()=>dialog.close();
  dialog.setAttribute('aria-label','Справка о блоке');dialog.append(heading,close);
- const meta=packs.get(node.type),lesson=builtin(node.type,lang)||libraryLessons[meta?.block.function]||{};
+ const meta=packs.get(node.type),lesson=builtin(node.type,lang)||libraryLessons[meta?.block.function]||libraryLessons[(meta?.block.receiverType||'').split('.').pop()+'.'+meta?.block.function]||{};
  const w=new B.Workspace();
  try{
   const b=w.newBlock(node.type);
   for(const [k,v] of Object.entries(node.fields||{}))if(k!=='VAR'&&b.getField(k))b.setFieldValue(v,k);
   const t=meta?.translation||{},p=meta?.block;
   const describe=x=>types[x]||x;
-  section(dialog,'Что делает',t.description||p?.description||lesson.description||b.getTooltip()||label);
+  const tooltip=b.getTooltip();
+  section(dialog,'Что делает',[t.description,p?.description,lesson.description,tooltip,label].find(x=>typeof x==='string'&&x.trim()&&x!==p?.function)||p?.function);
   const inputs=p?[...(p.receiverType?['Объект · '+p.receiverType]:[]),...p.parameters.map(a=>(t.parameters?.[a.name]||a.name)+' · '+describe(a.type))]:b.inputList.filter(i=>i.connection).map(i=>i.name+' · '+(i.type===B.inputs.inputTypes.STATEMENT?'действия внутри блока':(i.connection.getCheck()||['значение']).map(describe).join(' / ')));
   section(dialog,'Что подключить',inputs.join('\n'));
   section(dialog,'Что возвращает',lesson.returns||describe(p?.resultType||p?.returns)||(b.outputConnection?(b.outputConnection.getCheck()||['значение для другого блока']).map(describe).join(' / '):'Выполняет действие. Следующий блок продолжает программу.'));

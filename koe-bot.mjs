@@ -181,6 +181,14 @@ for(const [lang,id,lib,fn,arg,expected] of [
    }
    assert.match(msg,/Пакет установлен/,msg);
    await p.reload();await p.locator('#workspace svg').first().waitFor();
+   if(lib==='requests'||lib==='bs4'||lib==='flask'){
+    await search(p,fn);
+    const help=p.locator('.hsHelpRow').filter({has:p.locator('[data-type="hbp_'+id+'_call"]')}).first();
+    await help.locator('.hsHelpButton').tap();
+    const text=await p.locator('.hsBlockHelp').innerText();
+    assert(text.includes(fn.split('.').pop()) && text.includes('Вывод примера'),text);
+    await p.locator('.hsBlockHelp button').first().click();await click(p,'closeSheet');
+   }
    const value=typeof arg==='string'?{type:'text',fields:{TEXT:arg}}:number(arg);
    await load(p,fixture(lang,[output({type:'hbp_'+id+'_call',inputs:{ARG0:val(value)}})]));
    assert((await code(p)).includes(fn+'('));

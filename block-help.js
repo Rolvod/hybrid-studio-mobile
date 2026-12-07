@@ -11,6 +11,16 @@ const libraryLessons={
  'bs4.BeautifulSoup':{description:'Разбирает строку HTML в дерево, по которому можно искать элементы.',returns:'BeautifulSoup — разобранный документ.',code:html+'\nheading = soup.select_one("h1")\nif heading:\n    print(heading.get_text(strip=True))',output:'Привет',next:'Для загруженной страницы подставь response.text вместо строки HTML.'},
  'flask.Flask':{description:'Создаёт приложение Flask. Затем к нему можно привязать адрес и функцию, которая отвечает посетителю.',returns:'Flask — объект приложения.',code:'from flask import Flask\napp = Flask(__name__)\n\n@app.get("/")\ndef home():\n    return "Привет"\n\nwith app.test_client() as client:\n    print(client.get("/").get_data(as_text=True))',output:'Привет',next:'В примере test_client отправляет запрос внутри программы. Для отдельного сервера на ПК используй app.run().'}
 };
+const pageTitleExample = [
+ 'import requests',
+ 'from bs4 import BeautifulSoup',
+ '',
+ 'response = requests.get("https://example.org", timeout=10)',
+ 'response.raise_for_status()',
+ 'page = BeautifulSoup(response.text, "html.parser")',
+ 'title = page.select_one("title")',
+ 'print(title.get_text(strip=True) if title else "Без заголовка")'
+].join('\n');
 function builtin(type,lang){
  const js=lang==='javascript',lua=lang==='lua';
  const print=s=>js?'console.log('+s+');':'print('+s+')';
@@ -68,6 +78,14 @@ function show(B,node,label,lang){
    section(dialog,'Форма вызова',fn+(p.kind==='property'?'':'('+p.parameters.map(a=>a.name).join(', ')+')'));
   }
   section(dialog,'Как использовать',lesson.next);
+  if(['requests.get','bs4.BeautifulSoup'].includes(p?.function)){
+   const details=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent='Пример: получить заголовок страницы';
+   details.append(summary);
+   section(details,'Код Python',pageTitleExample);
+   section(details,'Пример вывода','Для HTML <title>Привет</title> вывод будет «Привет». Если тега title нет — «Без заголовка».');
+   dialog.append(details);
+  }
  }finally{w.dispose()}
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  dialog.addEventListener('keydown',e=>e.stopPropagation());

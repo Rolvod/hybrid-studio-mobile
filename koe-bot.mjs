@@ -199,6 +199,25 @@ for(const [lang,id,lib,fn,arg,expected] of [
   });
  });
 }
+await session('HELP-HTML-TITLE',async(p,check)=>{
+ await check('Run the example from Requests help against the editor test server',async()=>{
+  for(const [library,fn] of [['requests','requests.get'],['bs4','bs4.BeautifulSoup']]){
+   await click(p,'project');
+   const pack={format:'hybrid-block-pack',version:1,id:'guide_'+library,language:'python',library,
+    blocks:[{id:'demo',function:fn,parameters:[{name:'value',type:'string'}],returns:'any'}]};
+   const message=p.waitForEvent('dialog',{timeout:125000});
+   await p.locator('#hbpFile').setInputFiles({name:'guide.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
+   assert.match((await message).message(),/Пакет установлен/);await click(p,'closeProject');
+  }
+  await search(p,'requests.get');
+  await p.locator('.hsHelpRow').filter({has:p.locator('[data-type=hbp_guide_requests_demo]')}).locator('.hsHelpButton').click();
+  const example=await p.locator('.hsBlockHelp details pre').first().textContent();
+  await p.locator('.hsBlockHelp button').first().click();await click(p,'closeSheet');
+  const source=example.replace('https://example.org','http://127.0.0.1:4173/index.html');
+  await load(p,fixture('python',[{type:'hs_raw',fields:{CODE:source}}]));
+  return run(p,'Hybrid Studio Mobile');
+ });
+});
 await session('BLOCK-HELP',async(p,check)=>{
  await check('Read loop example without inserting a block',async()=>{
   await search(p,'повторить');

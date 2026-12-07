@@ -140,7 +140,7 @@ function log(t){$('terminal').textContent+=String(t)+'\n';$('terminal').scrollTo
 function stop(message){if(runner)runner.terminate();runner=null;waiting=false;clearTimeout(runTimer);$('stdinRow').hidden=true;$('stopRun').hidden=true;if(message)log(message)}
 function dependenciesForProject(code){
  const entries=JSON.parse(localStorage.getItem('hbp:python')||'[]');
- const imports=new Set(code.split('\n').map(line=>/^import ([\w.]+)$/.exec(line.trim())?.[1]));
+ const imports=new Set(code.split('\n').map(line=>/^(?:import ([\w.]+)$|from ([\w.]+) import )/.exec(line.trim())?.slice(1).find(Boolean)));
  return entries.map(e=>e.pack).filter(p=>p.library&&imports.has(p.library)).map(({library,distribution})=>({library,distribution}));
 }
 function installDependency(pack){

@@ -53,8 +53,8 @@ const val=block=>({block}), number=n=>({type:'math_number',fields:{NUM:n}});
 const output=b=>({type:'text_print',inputs:{TEXT:val(b)}});
 const fixture=(lang,blocks,variables=[])=>({version:lang==='python'?2:3,...(lang==='javascript'?{language:lang}:{}),workspace:{variables,blocks:{languageVersion:0,blocks}}});
 async function load(p,d){await click(p,'project');await p.locator('#projectFile').setInputFiles({name:'deep.hybrid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});await p.locator('#projectSheet').waitFor({state:'hidden'});}
-async function selectBlock(p,id){await click(p,'fit');const b=p.locator('#workspace [data-id="'+id+'"]').first();const path=b.locator('path.blocklyPath').first();await path.waitFor({state:'visible'});const point=await path.evaluate(e=>{const b=e.getBoundingClientRect();for(let y=4;y<b.height;y+=5)for(let x=4;x<b.width;x+=5){const hit=document.elementFromPoint(b.x+x,b.y+y);if(hit===e)return {x:b.x+x,y:b.y+y};}return null;});if(!point)throw Error('BOT_SETUP: no visible hit point for '+id);await p.mouse.click(point.x,point.y);await p.locator('#quickContext').waitFor({state:'visible'});}
-async function contextRows(p,id,socket,q=''){try{if(await p.locator('#sheet').evaluate(e=>e.open))await click(p,'closeSheet');await selectBlock(p,id);await click(p,'quickContext');await p.locator('#sheet').waitFor({state:'visible'});assert.equal(await p.locator('#sheetTitle').innerText(),'Контекст','BOT_SETUP: wrong mode');const btn=p.locator('#sockets').getByRole('button',{name:socket,exact:true});await btn.click();await p.locator('#search').fill(q);assert.ok(await p.locator('#sheet').evaluate(e=>e.open),'BOT_SETUP: sheet closed');return await p.locator('#results .blockCard').evaluateAll(es=>es.map(e=>({label:e.querySelector('.blockCardTitle')?.textContent,type:e.querySelector('.blockPreview')?.dataset.type,fields:JSON.parse(e.querySelector('.blockPreview')?.dataset.fields||'{}')})));}finally{if(await p.locator('#sheet').evaluate(e=>e.open))await click(p,'closeSheet');}}
+async function selectBlock(p,id){await click(p,'fit');const b=p.locator('#workspace [data-id="'+id+'"]').first();const path=b.locator('path.blocklyPath').first();await path.waitFor({state:'visible'});const point=await path.evaluate(e=>{const b=e.getBoundingClientRect();for(let y=4;y<b.height;y+=5)for(let x=4;x<b.width;x+=5){const hit=document.elementFromPoint(b.x+x,b.y+y);if(hit===e)return {x:b.x+x,y:b.y+y};}return null;});if(!point)throw Error('BOT_SETUP: no visible hit point for '+id);await p.mouse.click(point.x,point.y);await p.locator('#workspace .blocklySelected').first().waitFor({state:'visible'});}
+async function contextRows(p,id,socket,q=''){try{if(await p.locator('#sheet').evaluate(e=>e.open))await click(p,'closeSheet');await selectBlock(p,id);await click(p,'context');await p.locator('#sheet').waitFor({state:'visible'});assert.equal(await p.locator('#sheetTitle').innerText(),'Контекст','BOT_SETUP: wrong mode');const btn=p.locator('#sockets').getByRole('button',{name:socket,exact:true});await btn.click();await p.locator('#search').fill(q);assert.ok(await p.locator('#sheet').evaluate(e=>e.open),'BOT_SETUP: sheet closed');return await p.locator('#results .blockCard').evaluateAll(es=>es.map(e=>({label:e.querySelector('.blockCardTitle')?.textContent,type:e.querySelector('.blockPreview')?.dataset.type,fields:JSON.parse(e.querySelector('.blockPreview')?.dataset.fields||'{}')})));}finally{if(await p.locator('#sheet').evaluate(e=>e.open))await click(p,'closeSheet');}}
 for(const lang of ['python','javascript']){
  const prefix=lang==='python'?'hs_':'js_',sc=prefix+'scope_',oop=prefix+'oop_';
  const local=name=>({type:sc+'get',fields:{NAME:name}});
@@ -87,8 +87,7 @@ for(const lang of ['python','javascript']){
   await load(p,project);
   await check('Insert first constructor suggestion on touch screen and reopen exported project',async()=>{
    await selectBlock(p,'demo-ctor');
-   await click(p,'quickContext');
-   await p.locator('#sockets').getByRole('button',{name:'BODY',exact:true}).click();
+   await p.locator('#markers [data-socket=BODY]').tap();
    const list=p.locator('#results'),cards=list.locator('.blockCard');
    assert.equal(await cards.first().locator('.blockCardTitle').innerText(),'Сохранить name в свойстве name');
    assert.equal(await cards.count(),2);
@@ -122,6 +121,63 @@ await session('DEEP-python-legacy-loop',async(p,check)=>{
  await check('Legacy loop does not leak global i',async()=>{const c=await code(p);assert.match(c,/for i in x/);assert.doesNotMatch(c,/^i\s*=\s*None/m);return c;});
 });
 
+await session('TOUCH-EDIT',async(p,check)=>{
+ await check('Independent before, after and value sockets; delete without scrolling',async()=>{
+  await load(p,fixture('python',[{type:'text_print',id:'print-target'}]));
+  for(const name of ['Перед блоком','Следующий блок','TEXT']){
+   await selectBlock(p,'print-target');
+   await p.locator('#markers').getByRole('button',{name:'Добавить · '+name,exact:true}).tap();
+   assert.equal(await p.locator('#sockets .active').innerText(),name);
+   if(name==='Перед блоком'){
+    await p.locator('#search').fill('вывести');
+    await p.locator('#results .blockCard').filter({has:p.locator('[data-type=text_print]')}).first().tap();
+    const snapshot=await p.evaluate(()=>JSON.parse(localStorage.getItem('hs-mobile')));
+    assert.equal(snapshot.blocks.blocks[0].next.block.id,'print-target');
+   }else if(name==='TEXT'){
+    await p.locator('#results').evaluate(el=>el.scrollTop=el.scrollHeight);
+    await click(p,'deleteBlock');
+    assert.doesNotMatch(await code(p),/print.*print/s);
+   }else await click(p,'closeSheet');
+  }
+ });
+ await check('One read, write and change card for Python variables',async()=>{
+  await click(p,'blocks');await p.locator('[data-category="Переменные"]').click();
+  const rows=p.locator('#results .blockPreview');
+  const types=await rows.evaluateAll(es=>es.map(e=>e.dataset.type));
+  for(const t of ['variables_get','variables_set','hs_change'])assert.equal(types.filter(x=>x===t).length,1);
+  assert(!types.includes('math_change'));
+  await click(p,'closeSheet');
+ });
+});
+for(const [lang,id,lib,fn,arg,expected] of [
+ ['python','py_math','math','math.sqrt',81,9],
+ ['python','py_runtime','pyodide.code','pyodide.code.find_imports','import math', "['math']"],
+ ['python','py_numpy','numpy','numpy.sqrt',81,null],
+ ['javascript','js_math',null,'Math.sqrt',81,9],
+ ['javascript','js_lodash','lodash','lodash.camelCase','hello world',null]
+]){
+ await session('HBP-'+id,async(p,check)=>{
+  await check('Import HBP JSON, reload and run '+fn,async()=>{
+   const pack={format:'hybrid-block-pack',version:1,id,language:lang,...(lib?{library:lib}:{}),
+    blocks:[{id:'call',function:fn,parameters:[{name:'x',type:typeof arg==='string'?'string':'number'}],returns:'any'}]};
+   await p.locator('#lang').selectOption(lang);
+   await click(p,'project');
+   const message=p.waitForEvent('dialog');
+   await p.locator('#hbpFile').setInputFiles({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
+   const msg=(await message).message();
+   if(lang==='javascript'&&lib){assert.match(msg,/Node.js/);return msg}
+   assert.match(msg,/Пакет установлен/);
+   await p.reload();await p.locator('#workspace svg').first().waitFor();
+   const value=typeof arg==='string'?{type:'text',fields:{TEXT:arg}}:number(arg);
+   await load(p,fixture(lang,[output({type:'hbp_'+id+'_call',inputs:{ARG0:val(value)}})]));
+   assert((await code(p)).includes(fn+'('));
+   if(expected!==null)return await run(p,expected);
+   await click(p,'run');
+   await p.waitForFunction(()=>/Ошибка/.test(document.querySelector('#terminal').textContent),null,{timeout:45000});
+   const result=await p.locator('#terminal').innerText();assert.match(result,/numpy/i);return result;
+  });
+ });
+}
 await session('CHAOS',async(p,check)=>{
  for(let n=0;n<rounds*20;n++){
  const action=pick(['search','catalog','zoom','undo','redo','context','reload']);

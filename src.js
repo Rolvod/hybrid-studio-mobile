@@ -1,3 +1,5 @@
+import './block-help.js';
+import './block-help.css';
 import './scope.js';
 import './oop.js';
 import './semantic.js';
@@ -15,6 +17,7 @@ import {registerPython} from './core-python.js';
 import {registerJS} from './core-js.js';
 import {HSSearch} from './core-search.js';
 Blockly.setLocale(Ru);
+HSBlockHelp.workspaceMenu(Blockly,()=>document.getElementById('lang').value);
 const pyCore=registerPython(Blockly,pythonGenerator,PyOrder),jsCore=registerJS(Blockly,javascriptGenerator,JsOrder);
 for(const [lang,g,o,c] of [['python',pythonGenerator,PyOrder,pyCore],['javascript',javascriptGenerator,JsOrder,jsCore]]){globalThis.HSScope.install(lang,Blockly,g,o,c.specs);globalThis.HSOOP.install(lang,Blockly,g,o,c.specs);globalThis.HBP.boot(lang,Blockly,g,o,c.specs);}
 const $=id=>document.getElementById(id);
@@ -109,7 +112,7 @@ function blockAction(d,label,fn){
  const b=document.createElement('button');b.className='blockCard';b.type='button';
  const title=document.createElement('span');title.className='blockCardTitle';title.textContent=label;
  const slot=document.createElement('span');slot.className='blockPreview';slot.dataset.type=d.type;slot.dataset.fields=JSON.stringify(d.fields||{});slot.textContent='…';
- b.append(title,slot);b.onclick=fn;$('results').append(b);previewObserver.observe(slot);
+ b.append(title,slot);b.onclick=fn;$('results').append(HSBlockHelp.row(b,Blockly,d,label,$('lang').value));previewObserver.observe(slot);
 }
 const categoryMeta={
 'Логика':['◇','#5285b6'],'Циклы':['↻','#5b9d70'],'Числа':['#','#7767ba'],'Текст':['Aa','#449b88'],'Списки':['≡','#8666b4'],'Массивы':['≡','#8666b4'],'Переменные':['=','#b65d8c'],'Функции':['ƒ','#9870ad'],'Ввод и вывод':['›_','#579ddd'],'Словари':['{}','#d17eaa'],'Объекты':['{}','#d17eaa'],'Файлы':['▤','#6baeb9'],'Библиотеки':['+','#7694b7'],'Дополнительно':['</>','#a1aabb'],'Локальные переменные':['=','#d59a52'],'Множества и кортежи':['∩','#60b77e'],'Встроенные функции':['ƒ','#60b77e'],'Исключения':['!','#d19a55']};

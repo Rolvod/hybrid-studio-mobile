@@ -2,7 +2,7 @@ name: KOE BOT
 on:
   workflow_call:
   push:
-    branches-ignore: [hspe-0.7.2]
+    branches-ignore: [hspe-0.7.3]
     paths:
       - 'koe-bot.mjs'
       - 'src.js'
@@ -37,7 +37,7 @@ jobs:
       - run: npm run build
       - name: Run KOE BOT
         env:
-          KOE_MODE: ${{ inputs.mode || ((startsWith(github.ref_name, 'qa/hbp-') || github.ref_name == 'hspe-0.7.2') && 'quick') || 'overdrive' }}
+          KOE_MODE: ${{ inputs.mode || ((startsWith(github.ref_name, 'qa/hbp-') || github.ref_name == 'hspe-0.7.3') && 'quick') || 'overdrive' }}
           KOE_SEED: ${{ inputs.seed || '38192' }}
         run: |
           npx vite preview --host 127.0.0.1 --port 4173 --strictPort > koe-server.log 2>&1 &

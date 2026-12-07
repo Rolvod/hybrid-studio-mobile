@@ -19,14 +19,14 @@ function validate(p){
 const key=p=>'hbp_'+p.id.replace(/\./g,'_d_')+'_';
 function translationTemplate(p,locale={}){
  const out={_meta:{name:locale._meta?.name||p.id,description:locale._meta?.description||''}};
- for(const b of p.blocks){const t=locale[b.id]||{};out[b.id]={name:t.name||b.function,description:t.description||b.function,parameters:Object.fromEntries(b.parameters.map(a=>[a.name,t.parameters?.[a.name]||a.name])),keywords:Array.isArray(t.keywords)?t.keywords:[b.function]};}
+ for(const b of p.blocks){const t=locale[b.id]||{};out[b.id]={name:t.name||b.function,description:t.description||b.function,parameters:Object.fromEntries(b.parameters.map(a=>[a.name,t.parameters?.[a.name]||a.name])),example:t.example||b.example||'',output:t.output||b.output||'',keywords:Array.isArray(t.keywords)?t.keywords:[b.function]};}
  return out;
 }
 function validateLocale(p,l){
  if(!l||typeof l!=='object'||Array.isArray(l))throw Error('Неверный формат перевода');
  for(const [id,t] of Object.entries(l)){if(!t||typeof t!=='object'||Array.isArray(t))throw Error('Неверный перевод: '+id);
  if(id!=='_meta'&&!p.blocks.some(b=>b.id===id))throw Error('Неизвестный ID блока: '+id);
- for(const k of ['name','description'])if(t[k]!==undefined&&typeof t[k]!=='string')throw Error('Ожидается текст: '+id+'.'+k);
+ for(const k of ['name','description','example','output'])if(t[k]!==undefined&&typeof t[k]!=='string')throw Error('Ожидается текст: '+id+'.'+k);
  if(t.keywords!==undefined&&(!Array.isArray(t.keywords)||t.keywords.some(k=>typeof k!=='string')))throw Error('Неверные ключевые слова: '+id);
  if(t.parameters!==undefined){if(!t.parameters||typeof t.parameters!=='object'||Array.isArray(t.parameters))throw Error('Неверные параметры: '+id);const b=p.blocks.find(b=>b.id===id);for(const [k,v] of Object.entries(t.parameters))if(!b?.parameters.some(a=>a.name===k)||typeof v!=='string')throw Error('Неверный параметр: '+id+'.'+k);}
  }return l;
@@ -34,6 +34,7 @@ function validateLocale(p,l){
 function register(p,B,G,O,specs,locale={},original=false){
  validate(p);for(const b of p.blocks){const type=key(p)+b.id;if(B.Blocks[type])throw Error('Duplicate block '+type);}
  for(const b of p.blocks){const type=key(p)+b.id,t=Object.hasOwn(locale,b.id)&&locale[b.id]?locale[b.id]:{},label=String((!original&&t.name)||b.function).replace(/%/g,'%%'),params=b.parameters;
+ globalThis.HSBlockHelp?.register(type,b,original?{}:t);
  const member=['method','property'].includes(b.kind),offset=member?1:0;
  const message=(member?'Объект %1 · ':'')+label+params.map((a,i)=>' '+String((!original&&t.parameters?.[a.name])||a.name).replace(/%/g,'%%')+' %'+(i+1+offset)).join('');
  if(globalThis.HBSemantic){HBSemantic.metadata[type]=Object.fromEntries(params.map((a,i)=>['ARG'+i,{name:a.name,type:a.type}]));if(member)HBSemantic.metadata[type].OBJ={name:'объект '+b.receiverType,type:'class:'+b.receiverType};HBSemantic.results[type]=b.resultType?'class:'+b.resultType:b.returns;HBSemantic.members[type]=member?{receiver:b.receiverType,name:b.function,label:(!original&&t.name)||b.function}:null;}

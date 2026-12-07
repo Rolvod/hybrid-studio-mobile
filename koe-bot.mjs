@@ -191,6 +191,21 @@ for(const [lang,id,lib,fn,arg,expected] of [
   });
  });
 }
+await session('BLOCK-HELP',async(p,check)=>{
+ await check('Read loop example without inserting a block',async()=>{
+  await search(p,'повторить');
+  const row=p.locator('.hsHelpRow').filter({has:p.locator('[data-type=controls_repeat_ext]')}).first();
+  const before=await p.evaluate(()=>localStorage.getItem('hs-mobile'));
+  await row.locator('.hsHelpButton').tap();
+  const guide=p.locator('.hsBlockHelp');
+  assert.equal(await guide.locator('.hsHelpCanvas .blocklyDraggable, .hsHelpCanvas .blocklyBlockCanvas [data-id]').count()>0,true);
+  assert.match(await guide.innerText(),/range\(3\)/);
+  assert.match(await guide.innerText(),/Привет\nПривет\nПривет/);
+  await guide.getByRole('button',{name:'Закрыть'}).tap();
+  assert(await p.locator('#sheet').evaluate(el=>el.open));
+  assert.equal(await p.evaluate(()=>localStorage.getItem('hs-mobile')),before);
+ });
+});
 await session('CHAOS',async(p,check)=>{
  for(let n=0;n<rounds*20;n++){
  const action=pick(['search','catalog','zoom','undo','redo','context','reload']);

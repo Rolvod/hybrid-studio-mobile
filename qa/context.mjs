@@ -35,6 +35,8 @@ for(const [lang,p,gen,order,register] of [['python','hs_',pythonGenerator,pyOrde
     const prepared=HSContextRules.prepare(B,ws,rows,ctx,target,specs);
     return HSContextIntent.rank(HSContextRules.rank(prepared,ctx,'',(_,r)=>r),owner,target,ctx);
   }
+  const matches=[{n:{type:'math_number'}},{n:{type:p+'scope_get',fields:{NAME:'x'}}}];
+  assert.equal(HSContextRules.rank(matches,{want:'number',env:new Map()},'x',(_,r)=>r)[0],matches[1]);
   const first=suggestions(ctor,ctor.getInput('BODY').connection)[0].n;
   assert.equal(first.type,oop+'self_set');
   assert.deepEqual(suggestions(ctor,ctor.nextConnection).map(r=>r.n.type),[oop+'method']);

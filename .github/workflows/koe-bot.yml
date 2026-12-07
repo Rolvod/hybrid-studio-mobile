@@ -1,6 +1,8 @@
 name: KOE BOT
 on:
+  workflow_call:
   push:
+    branches-ignore: [hspe-0.7.0]
     paths:
       - 'koe-bot.mjs'
       - 'src.js'

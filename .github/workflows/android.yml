@@ -6,7 +6,10 @@ on:
 permissions:
   contents: read
 jobs:
+  touch-tests:
+    uses: ./.github/workflows/koe-bot.yml
   apk:
+    needs: touch-tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

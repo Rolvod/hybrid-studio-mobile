@@ -4,7 +4,7 @@
 
 [English](README.md) · [Сборки Android](https://github.com/Rolvod/hybrid-studio-mobile/actions) · [Настольная версия](https://github.com/Rolvod/hybrid-studio)
 
-**Текущая версия: 0.5.5 — PREVIEW FIX**
+**0.7.0 · Pocket Context** — подсказки Python и JavaScript используют правила разъёмов настольной версии. Сборка устанавливается рядом с прежней. Для переноса проекта экспортируйте и импортируйте JSON. APK находится в артефакте **HybridStudio-PE-0.7.0** сборки Android APK ветки `hspe-0.7.0`.
 
 Hybrid Studio: Pocket Edition — визуальная среда программирования для Android, адаптированная под сенсорное управление. Собирайте алгоритмы из блоков, получайте настоящий код Python или JavaScript и запускайте программы прямо на телефоне. Вы определяете логику, редактор помогает с синтаксисом.
 

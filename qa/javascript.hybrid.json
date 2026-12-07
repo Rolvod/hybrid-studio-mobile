@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "language": "javascript",
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "js_oop_class",
+          "id": "demo-class",
+          "x": 0,
+          "y": 0,
+          "fields": {
+            "NAME": "Player",
+            "BASE": ""
+          },
+          "inputs": {
+            "BODY": {
+              "block": {
+                "type": "js_oop_constructor",
+                "id": "demo-ctor",
+                "fields": {
+                  "PARAMS": "name"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

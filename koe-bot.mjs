@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const mode=process.env.KOE_MODE||'quick', seed=Number(process.env.KOE_SEED||38192)>>>0;
 const rounds={quick:5,full:30,overdrive:150}[mode];
@@ -81,6 +81,35 @@ for(const lang of ['python','javascript']){
  await load(p,fixture(lang,[cls]));
  await check('Constructor and property generation',async()=>{const c=await code(p);assert.match(c,/class Player/);assert.match(c,/(?:self|this)\.hp\s*=\s*hp/);return c;});
  await check('Object property runtime',()=>run(p,91));
+ });
+ await session('POCKET-'+lang+'-transfer',async(p,check)=>{
+  const project=JSON.parse(await readFile(new URL('./qa/'+lang+'.hybrid.json',import.meta.url),'utf8'));
+  await load(p,project);
+  await check('Insert first constructor suggestion on touch screen and reopen exported project',async()=>{
+   await selectBlock(p,'demo-ctor');
+   await click(p,'quickContext');
+   await p.locator('#sockets').getByRole('button',{name:'BODY',exact:true}).click();
+   const list=p.locator('#results'),cards=list.locator('.blockCard');
+   assert.equal(await cards.first().locator('.blockCardTitle').innerText(),'Сохранить name в свойстве name');
+   assert.equal(await cards.count(),2);
+   const visible=await cards.first().evaluate(el=>{
+    const box=el.querySelector('.blockCardTitle').getBoundingClientRect(),view=el.parentElement.getBoundingClientRect();
+    return box.top>=view.top-1 && box.bottom<=Math.min(view.bottom,innerHeight)+1;
+   });
+   assert(visible,'First choice requires scrolling');
+   await cards.first().tap();
+   const source=await code(p);
+   assert.match(source,lang==='python'?/self\.name = name/:/this\.name = name/);
+   await click(p,'project');
+   const download=p.waitForEvent('download');await click(p,'exportProject');
+   const exported=JSON.parse(await readFile(await (await download).path(),'utf8'));
+   assert.equal(exported.version,lang==='python'?2:3);
+   await click(p,'closeProject');
+   await load(p,exported);
+   assert.equal(await code(p),source);
+   await writeFile(out+'/'+lang+'-mobile.hybrid.json',JSON.stringify(exported,null,2));
+   return {rank:1,scrolls:0,viewport:p.viewportSize(),source};
+  });
  });
  await session('DEEP-'+lang+'-class-context',async(p,check)=>{
  await load(p,fixture(lang,[{type:oop+'class',id:'empty-class',fields:{NAME:'Player',BASE:''}}]));

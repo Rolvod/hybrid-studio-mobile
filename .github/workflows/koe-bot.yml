@@ -4,6 +4,9 @@ on:
     paths:
       - 'koe-bot.mjs'
       - 'src.js'
+      - 'context-intent.mjs'
+      - 'block-roles.mjs'
+      - 'qa/**'
       - 'core-search.js'
       - '.github/workflows/koe-bot.yml'
   workflow_dispatch:
@@ -32,7 +35,7 @@ jobs:
       - run: npm run build
       - name: Run KOE BOT
         env:
-          KOE_MODE: ${{ inputs.mode || 'overdrive' }}
+          KOE_MODE: ${{ inputs.mode || (github.ref_name == 'hspe-0.7.0' && 'quick') || 'overdrive' }}
           KOE_SEED: ${{ inputs.seed || '38192' }}
         run: |
           npx vite preview --host 127.0.0.1 --port 4173 --strictPort > koe-server.log 2>&1 &

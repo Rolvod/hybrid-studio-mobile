@@ -131,12 +131,17 @@ await session('TOUCH-EDIT',async(p,check)=>{
    if(name==='Перед блоком'){
     await p.locator('#search').fill('вывести');
     await p.locator('#results .blockCard').filter({has:p.locator('[data-type=text_print]')}).first().tap();
-    const snapshot=await p.evaluate(()=>JSON.parse(localStorage.getItem('hs-mobile')));
-    assert.equal(snapshot.blocks.blocks[0].next.block.id,'print-target');
+    await p.waitForFunction(()=>{
+     const roots=JSON.parse(localStorage.getItem('hs-mobile')).blocks.blocks;
+     return roots.length===1 && roots[0].type==='text_print' && roots[0].next?.block.id==='print-target';
+    });
    }else if(name==='TEXT'){
     await p.locator('#results').evaluate(el=>el.scrollTop=el.scrollHeight);
     await click(p,'deleteBlock');
-    assert.doesNotMatch(await code(p),/print.*print/s);
+    await p.waitForFunction(()=>{
+     const roots=JSON.parse(localStorage.getItem('hs-mobile')).blocks.blocks;
+     return roots.length===1 && roots[0].type==='text_print' && roots[0].id!=='print-target' && !roots[0].next;
+    });
    }else await click(p,'closeSheet');
   }
  });
@@ -150,7 +155,7 @@ await session('TOUCH-EDIT',async(p,check)=>{
  });
 });
 for(const [lang,id,lib,fn,arg,expected] of [
- ['python','py_math','math','math.sqrt',81,9],
+ ['python','py_math','math','math.sqrt',81,'9.0'],
  ['python','py_runtime','pyodide.code','pyodide.code.find_imports','import math', "['math']"],
  ['python','py_numpy','numpy','numpy.sqrt',81,null],
  ['javascript','js_math',null,'Math.sqrt',81,9],

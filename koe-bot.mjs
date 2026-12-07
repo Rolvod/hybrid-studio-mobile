@@ -157,6 +157,10 @@ await session('TOUCH-EDIT',async(p,check)=>{
 for(const [lang,id,lib,fn,arg,expected] of [
  ['python','py_math','math','math.sqrt',81,'9.0'],
  ['python','py_runtime','pyodide.code','pyodide.code.find_imports','import math', "['math']"],
+ ['python','py_requests','requests','requests.utils.quote','hello world',null],
+ ['python','py_bs4','bs4','bs4.BeautifulSoup','<p>Hello</p>',null],
+ ['python','py_pygame','pygame','pygame.Color','red',null],
+ ['python','py_flask','flask','flask.Flask','demo',null],
  ['python','py_numpy','numpy','numpy.sqrt',81,null],
  ['javascript','js_math',null,'Math.sqrt',81,9],
  ['javascript','js_lodash','lodash','lodash.camelCase','hello world',null]
@@ -179,7 +183,7 @@ for(const [lang,id,lib,fn,arg,expected] of [
    if(expected!==null)return await run(p,expected);
    await click(p,'run');
    await p.waitForFunction(()=>/Ошибка/.test(document.querySelector('#terminal').textContent),null,{timeout:45000});
-   const result=await p.locator('#terminal').innerText();assert.match(result,/numpy/i);return result;
+   const result=await p.locator('#terminal').innerText();assert(result.includes("No module named '"+lib+"'"),result);return result;
   });
  });
 }

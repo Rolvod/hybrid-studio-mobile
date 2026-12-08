@@ -82,23 +82,102 @@ function section(parent,title,value){
  if(typeof value!=='string'||!value.trim())return;
  const h=document.createElement('h3'),v=document.createElement('pre');h.textContent=title;v.textContent=value;parent.append(h,v);
 }
-function loopPreview(B,dialog,type,lang){
- if(!['controls_repeat_ext','lua_repeat'].includes(type))return;
- const title=document.createElement('h3'),host=document.createElement('div');
- title.textContent='Пример сборки';host.className='hsHelpCanvas';dialog.append(title,host);
+function blockPreview(B,dialog,node,lang,close){
+ const title=document.createElement('h3'),scroll=document.createElement('div'),host=document.createElement('div');
+ title.textContent='Пример сборки';scroll.className='hsHelpScroll';host.className='hsHelpCanvas';
+ close.after(title,scroll);scroll.append(host);
  let w;
  try{
-  w=B.inject(host,{readOnly:true,renderer:'zelos',sounds:false,scrollbars:false,zoom:{startScale:.75}});
-  const lua=type==='lua_repeat',printer=lua?'lua_print':lang==='javascript'?'js_print':'hs_print';
-  const output=B.Blocks[printer]?printer:'text_print';
-  const state={type,inputs:{
-   [lua?'N':'TIMES']:{block:{type:'math_number',fields:{NUM:3}}},
-   [lua?'BODY':'DO']:{block:{type:output,inputs:{[output==='text_print'?'TEXT':'X']:{block:{type:'text',fields:{TEXT:'Привет'}}}}}}
-  }};
-  const sample=B.serialization.blocks.append(state,w);
-  sample.moveBy(12,8);host.style.height=Math.ceil(sample.getHeightWidth().height*.75+20)+'px';B.svgResize(w);
+  w=B.inject(host,{readOnly:true,renderer:'zelos',sounds:false,scrollbars:false,zoom:{startScale:.8}});
+  const lua=lang==='lua',prefix=lang==='javascript'?'js_':'hs_';
+  const printer=lua?'lua_print':B.Blocks[prefix+'print']?prefix+'print':'text_print';
+  const make=(type,fields={})=>{
+   const b=w.newBlock(type);
+   for(const [key,value] of Object.entries(fields))if(b.getField(key)&&key!=='VAR')b.setFieldValue(value,key);
+   b.initSvg();b.render();return b;
+  };
+  function plug(parent,slot,child){
+   const dest=parent.getInput(slot)?.connection,src=child.outputConnection||child.previousConnection;
+   if(dest&&src&&!dest.isConnected()&&w.connectionChecker.canConnect(dest,src,false)){dest.connect(src);return true}
+   child.dispose(false);return false;
+  }
+  const num=n=>make('math_number',{NUM:n}),str=s=>make('text',{TEXT:s});
+  const print=value=>{const b=make(printer);plug(b,printer==='text_print'?'TEXT':'X',value);return b};
+  const variable=name=>{
+   const model=w.getVariableMap().getVariable(name)||w.getVariableMap().createVariable(name);
+   const b=make('variables_get');b.setFieldValue(model.getId(),'VAR');return b;
+  };
+  const b=make(node.type,node.fields),pack=packs.get(node.type)?.block;
+  const textInput=(i)=>{
+   const param=pack?.parameters?.[Number(i.name.replace('ARG',''))];
+   if(pack?.function==='requests.get' && i.name==='ARG0')return str('https://example.org');
+   if(pack?.function==='bs4.BeautifulSoup' && i.name==='ARG0')return str('<h1>Привет</h1>');
+   if(pack?.function==='bs4.BeautifulSoup' && i.name==='ARG1')return str('html.parser');
+   if(pack?.function==='flask.Flask' && i.name==='ARG0')return str('demo');
+   if(pack?.function==='select_one' && i.name==='ARG0')return str('h1');
+   if(i.name==='OBJ')return variable(({Response:'response',BeautifulSoup:'page',Tag:'title'})[pack?.receiverType?.split('.').pop()]||'object');
+   const kind=i.connection.getCheck()?.[0]||param?.type;
+   if(['Boolean','boolean'].includes(kind))return make('logic_boolean');
+   if(['Array','array'].includes(kind))return make('lists_create_with');
+   if(['Number','number','integer'].includes(kind)||['A','B','TIMES','N','FROM','TO','BY'].includes(i.name)&&!pack)return num(i.name==='B'?3:2);
+   if(!kind||['String','string','any','Any'].includes(kind))return str('Привет');
+  };
+  const loop=['controls_repeat_ext','lua_repeat'].includes(b.type);
+  const each=['hs_scope_each','js_scope_each','lua_each','hs_foreach','controls_forEach'].includes(b.type);
+  const ret=b.type.endsWith('_scope_return')||b.type==='lua_return';
+  const def=b.type.endsWith('_scope_def')||b.type==='lua_def';
+  let top=b;
+  if(loop){
+   plug(b,lua?'N':'TIMES',num(3));plug(b,lua?'BODY':'DO',print(str('Привет')));
+  }else if(def||ret){
+   const fn=def?b:make(lua?'lua_def':prefix+'scope_def');
+   fn.setFieldValue('double','NAME');fn.setFieldValue('x','PARAMS');
+   const exit=ret?b:make(lua?'lua_return':prefix+'scope_return');
+   const times=make('math_arithmetic',{OP:'MULTIPLY'});
+   plug(times,'A',make(lua?'lua_arg':prefix+'scope_get',{NAME:'x'}));plug(times,'B',num(2));
+   plug(exit,lua?'X':'VALUE',times);plug(fn,'BODY',exit);
+   const call=make(lua?'lua_call1':prefix+'scope_call1',{NAME:'double'});
+   plug(call,lua?'A':'A0',num(4));fn.nextConnection.connect(print(call).previousConnection);top=fn;
+  }else if(each){
+   const list=make('lists_create_with');list.loadExtraState({itemCount:2});
+   plug(list,'ADD0',str('ключ'));plug(list,'ADD1',str('щит'));
+   plug(b,b.type==='hs_foreach'?'X':lua?'T':'LIST',list);
+   const item=b.getField('VAR')?variable(b.getField('VAR').getText()):make(lua?'lua_arg':prefix+'scope_get',{NAME:b.getFieldValue('NAME')});
+   plug(b,b.getInput('BODY')?'BODY':'DO',print(item));
+  }else if(b.type.endsWith('_oop_constructor')){
+   const cls=make(prefix+'oop_class',{NAME:'Player'}),name='name';
+   b.setFieldValue(name,'PARAMS');const assign=make(prefix+'oop_self_set',{NAME:name});
+   plug(assign,'VALUE',make(prefix+'oop_param',{NAME:name}));plug(b,'BODY',assign);plug(cls,'BODY',b);top=cls;
+  }else{
+   for(const i of [...b.inputList]){
+    if(!i.connection)continue;
+    if(i.type===B.inputs.inputTypes.STATEMENT)plug(b,i.name,print(str('Привет')));
+    else{const value=textInput(i);if(value)plug(b,i.name,value)}
+   }
+   if(b.outputConnection){
+    if(pack?.resultType||pack?.function==='requests.get'||pack?.function==='bs4.BeautifulSoup'){
+     const name=pack.function==='requests.get'?'response':pack.function==='bs4.BeautifulSoup'?'page':'result';
+     const set=make('variables_set');
+     const model=w.getVariableMap().getVariable(name)||w.getVariableMap().createVariable(name);
+     set.setFieldValue(model.getId(),'VAR');plug(set,'VALUE',b);top=set;
+    }else{
+     const out=make(printer),socket=out.getInput(printer==='text_print'?'TEXT':'X').connection;
+     if(w.connectionChecker.canConnect(socket,b.outputConnection,false)){socket.connect(b.outputConnection);top=out}
+     else out.dispose(false);
+    }
+   }
+  }
+  top.render();top.moveBy(8,8);
+  B.renderManagement?.finishQueuedRenders?.().then(()=>{if(dialog.open)size()});
+  function size(){
+   const bounds=top.getHeightWidth(),available=scroll.clientWidth||300;
+   const scale=Math.min(.85,Math.max(.62,(available-18)/Math.max(1,bounds.width)));
+   w.setScale(scale);host.style.width=Math.max(available,Math.ceil((bounds.width+18)*scale))+'px';
+   host.style.height=Math.ceil((bounds.height+20)*scale)+'px';B.svgResize(w);
+  }
+  size();
   dialog.addEventListener('close',()=>w.dispose(),{once:true});
- }catch{w?.dispose();host.remove();title.remove()}
+ }catch(error){w?.dispose();console.warn('Block help preview',node.type,error);scroll.textContent='Не удалось отобразить блок.'}
 }
 function show(B,node,label,lang){
  const dialog=document.createElement('dialog');dialog.className='hsBlockHelp';
@@ -146,7 +225,7 @@ function show(B,node,label,lang){
  }finally{w.dispose()}
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  dialog.addEventListener('keydown',e=>e.stopPropagation());
- document.body.append(dialog);dialog.showModal();loopPreview(B,dialog,node.type,lang);close.focus();
+ document.body.append(dialog);dialog.showModal();blockPreview(B,dialog,node,lang,close);close.focus({preventScroll:true});dialog.scrollTop=0;
 }
 function row(button,B,node,label,lang){
  const group=document.createElement('div'),info=document.createElement('button');

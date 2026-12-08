@@ -3,3 +3,4 @@
 dialog.hsBlockHelp{box-sizing:border-box;margin:auto;inset:0;width:min(520px,94vw);max-height:82dvh;overflow:auto;padding:16px;color:#e5eaf2;background:#202735;border:1px solid #65768c;border-radius:12px}
 .hsBlockHelp::backdrop{background:#070a1099}.hsBlockHelp h2{display:inline;font-size:18px}.hsBlockHelp>button{float:right}.hsBlockHelp h3{clear:both;font-size:14px;margin:16px 0 5px}.hsBlockHelp pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:inherit}
 .hsHelpCanvas{height:110px;width:100%;position:relative;pointer-events:none}
+.hsHelpScroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain}.hsHelpCanvas{min-width:100%}

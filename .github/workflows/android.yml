@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: [hspe-0.7.5]
+    branches: [hspe-0.7.6]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,10 +31,10 @@ jobs:
       - run: npm run build
       - run: npx cap add android
       - run: npx cap sync android
-      - run: sed -i 's/versionCode 1/versionCode 20/; s/versionName "1.0"/versionName "0.7.5"/' android/app/build.gradle
+      - run: sed -i 's/versionCode 1/versionCode 21/; s/versionName "1.0"/versionName "0.7.6"/' android/app/build.gradle
       - run: cd android && bash gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: HybridStudio-PE-0.7.5
+          name: HybridStudio-PE-0.7.6
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

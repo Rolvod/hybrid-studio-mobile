@@ -185,6 +185,12 @@ for(const [lang,id,lib,fn,arg,expected] of [
     await search(p,fn);
     const help=p.locator('.hsHelpRow').filter({has:p.locator('[data-type="hbp_'+id+'_call"]')}).first();
     await help.locator('.hsHelpButton').tap();
+    const canvas=p.locator('.hsBlockHelp .hsHelpCanvas');
+    assert(await canvas.locator('.blocklyBlockCanvas [data-id]').count()>=2);
+    assert(await canvas.evaluate(el=>{
+     const box=el.getBoundingClientRect();
+     return box.width>0 && box.height>0 && box.top>=0 && box.top<innerHeight && el.parentElement.nextElementSibling.textContent==='Что делает';
+    }));
     const text=await p.locator('.hsBlockHelp').innerText();
     assert(text.includes(fn.split('.').pop()) && text.includes('Вывод примера'),text);
     await p.locator('.hsBlockHelp button').first().click();await click(p,'closeSheet');

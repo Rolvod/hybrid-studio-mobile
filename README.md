@@ -1,10 +1,10 @@
-# Hybrid Studio: Pocket Edition (HSPE)
+# Hybrid Studio Pocket Edition 0.7.8
 
 **Think. Create. Don't memorize. Anywhere.**
 
-[Русская версия](README.ru.md) · [Android builds](https://github.com/Rolvod/hybrid-studio-mobile/actions) · [Desktop edition](https://github.com/Rolvod/hybrid-studio)
+[Русская версия](README.ru.md) · [Android builds](https://github.com/Rolvod/hybrid-studio-mobile/actions/workflows/android.yml?query=branch%3Ahspe-0.7.8) · [Desktop edition](https://github.com/Rolvod/hybrid-studio)
 
-**0.7.0 · Pocket Context** — Python and JavaScript context actions use the desktop socket rules. This build installs alongside the earlier app. Transfer projects via JSON export/import. Download the **HybridStudio-PE-0.7.0** artifact from the Android APK workflow on branch `hspe-0.7.0`.
+Use the `hspe-0.7.8` branch. Select a successful Android APK workflow run for that branch and download the `HybridStudio-PE-0.7.8` artifact.
 
 Hybrid Studio: Pocket Edition is a touch-first visual programming environment for Android. Build algorithms with blocks, generate real Python or JavaScript source code, and execute programs directly on your phone. You control the logic; the editor handles syntax.
 
@@ -20,13 +20,14 @@ Hybrid Studio: Pocket Edition is a touch-first visual programming environment fo
 
 ## Installation
 
-Open [GitHub Actions](https://github.com/Rolvod/hybrid-studio-mobile/actions), select a successful Android APK build, download its artifact, extract the ZIP and install the APK. Repository access and a GitHub login may be required. These are development builds, not a production-signed release. Different debug signing keys may require uninstalling the previous build; export projects first to avoid losing local data.
+Open [GitHub Actions](https://github.com/Rolvod/hybrid-studio-mobile/actions/workflows/android.yml?query=branch%3Ahspe-0.7.8), select a successful Android APK build, download its artifact, extract the ZIP and install the APK. Repository access and a GitHub login may be required. These are development builds, not a production-signed release. Different debug signing keys may require uninstalling the previous build; export projects first to avoid losing local data.
 
 ## Build from source
 
 Requires Node.js 22, Java 21 and a configured Android SDK. Run these commands in a Linux-compatible shell:
 
 ```sh
+git switch hspe-0.7.8
 npm install
 npm run build
 npx cap add android
@@ -41,7 +42,7 @@ Skip the add command if the Android platform already exists. The APK is generate
 
 Blockly and Vite provide the editor; Capacitor packages it for Android. Python runs through bundled Pyodide, JavaScript in a Web Worker. Interactive input uses asynchronous runtime transformations without shared memory. The exported source remains normal Python or JavaScript.
 
-This is not a complete desktop port. Native Python packages, Node.js APIs and some complex interactive-input patterns may not work in the mobile runtime. Desktop project compatibility depends on supported block types. Version 0.5.3 was manually tested on an Android phone; the new visual catalog awaits device testing.
+This is not a complete desktop port. Native Python packages, Node.js APIs and some complex interactive-input patterns may not work in the mobile runtime. Desktop project compatibility depends on supported block types.
 
 ## Development history
 
@@ -58,9 +59,11 @@ This is not a complete desktop port. Native Python packages, Node.js APIs and so
 | 0.5.3 | POLISH |
 | 0.5.4 | VISUAL CATALOG |
 | 0.5.5 | PREVIEW FIX |
+| 0.7.0 | Pocket Context |
+| 0.7.8 | English and Kazakh interface options |
 
 ## The Hybrid ecosystem
 
 [Hybrid Code Helper](https://github.com/Rolvod/hybrid-code-helper) began as a VS Code extension for intent-based function discovery and custom JSON templates. Hybrid Studio extends that idea into visual programming. Pocket Edition brings it to Android.
 
-Future directions include shared JSON extension packs, deeper desktop compatibility, improved runtime support and additional languages. These are planned, not current features.
+Block help pairs a block example with its generated source. HBP extensions use their own translation JSON. The interface supports Russian, English and Kazakh.

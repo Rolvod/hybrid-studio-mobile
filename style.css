@@ -25,3 +25,5 @@ footer button{min-width:0;padding:6px 2px}footer span{font-size:10px}#run{color:
 #markers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #markers button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:manipulation;padding:0;width:32px;height:32px;min-height:32px;border-radius:50%;color:white;background:#235684;border:2px solid #b4d7ff;font-size:21px;line-height:1}
 #deleteBlock{margin-left:auto;margin-right:6px}
+
+#results .packHeading{grid-column:1/-1;font-size:15px;margin:10px 0 2px}

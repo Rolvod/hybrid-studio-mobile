@@ -14,7 +14,9 @@ function validate(p){
  if(b.resultType!==undefined&&(!dotted.test(b.resultType)||b.returns==='void'))throw Error('Invalid result type');
  if(['method','property'].includes(b.kind)&&(!b.receiverType||!ident.test(b.function)||b.kind==='property'&&(b.parameters.length||b.returns==='void')))throw Error('Invalid member');
  if(p.library&&!['method','property'].includes(b.kind)&&!b.function.startsWith(p.library+'.'))throw Error('Function must belong to library');
- }return p;
+ }
+ if(p.startWith!==undefined&&(!Array.isArray(p.startWith)||p.startWith.some(id=>!seen.has(id))||new Set(p.startWith).size!==p.startWith.length))throw Error('startWith должен содержать уникальные ID блоков из этого пакета');
+ return p;
 }
 const key=p=>'hbp_'+p.id.replace(/\./g,'_d_')+'_';
 function translationTemplate(p,locale={}){
@@ -31,9 +33,39 @@ function validateLocale(p,l){
  if(t.parameters!==undefined){if(!t.parameters||typeof t.parameters!=='object'||Array.isArray(t.parameters))throw Error('Неверные параметры: '+id);const b=p.blocks.find(b=>b.id===id);for(const [k,v] of Object.entries(t.parameters))if(!b?.parameters.some(a=>a.name===k)||typeof v!=='string')throw Error('Неверный параметр: '+id+'.'+k);}
  }return l;
 }
+// Explicit IDs are the author's recommended path. Existing packs use API names
+// and object relationships, independent of translated labels and generated IDs.
+const beginnerPaths={
+ requests:['requests.get','Response.status_code','Response.text','Response.json','Response.raise_for_status','requests.post'],
+ bs4:['bs4.BeautifulSoup','BeautifulSoup.find','BeautifulSoup.select_one','Tag.get_text','BeautifulSoup.find_all','BeautifulSoup.select'],
+ flask:['flask.Flask','Flask.route','Flask.get','flask.jsonify','Flask.run'],
+ pygame:['pygame.init','pygame.display.set_mode','pygame.event.get','pygame.display.flip','pygame.quit'],
+ numpy:['numpy.array','numpy.arange','numpy.zeros','numpy.mean'],
+ random:['random.randint','random.choice','random.shuffle']
+};
+// Optional pack-level example: "startWith": ["get_page", "read_text"].
+function catalogOrder(pack){
+ const first=new Map((pack.startWith||[]).map((id,index)=>[id,index]));
+ const receivers=new Set(pack.blocks.map(b=>b.receiverType).filter(Boolean));
+ function rank(b){
+  if(first.has(b.id))return [0,first.get(b.id)];
+  const library=(pack.library||b.function).split('.')[0];
+  const name=b.receiverType?b.receiverType.split('.').pop()+'.'+b.function:b.function;
+  const known=pack.language==='python'&&Object.hasOwn(beginnerPaths,library)?beginnerPaths[library].indexOf(name):-1;
+  if(known>=0)return [1,known];
+  if(b.kind==='constructor'||(b.resultType&&receivers.has(b.resultType)&&!b.receiverType))return [2,b.parameters.length];
+  if(!b.receiverType)return [3,b.parameters.length];
+  return [4,b.parameters.length];
+ }
+ return pack.blocks.map((block,index)=>({block,index,rank:rank(block)}))
+  .sort((a,b)=>a.rank[0]-b.rank[0]||a.rank[1]-b.rank[1]||a.index-b.index)
+  .map(item=>item.block);
+}
+
 function register(p,B,G,O,specs,locale={},original=false){
  validate(p);for(const b of p.blocks){const type=key(p)+b.id;if(B.Blocks[type])throw Error('Duplicate block '+type);}
- for(const b of p.blocks){const type=key(p)+b.id,t=Object.hasOwn(locale,b.id)&&locale[b.id]?locale[b.id]:{},label=String((!original&&t.name)||b.function).replace(/%/g,'%%'),params=b.parameters;
+ const ordered=catalogOrder(p);
+ for(const b of ordered){const type=key(p)+b.id,t=Object.hasOwn(locale,b.id)&&locale[b.id]?locale[b.id]:{},label=String((!original&&t.name)||b.function).replace(/%/g,'%%'),params=b.parameters;
  globalThis.HSBlockHelp?.register(type,b,original?{}:t);
  const member=['method','property'].includes(b.kind),offset=member?1:0;
  const message=(member?'Объект %1 · ':'')+label+params.map((a,i)=>' '+String((!original&&t.parameters?.[a.name])||a.name).replace(/%/g,'%%')+' %'+(i+1+offset)).join('');
@@ -41,8 +73,8 @@ function register(p,B,G,O,specs,locale={},original=false){
  B.defineBlocksWithJsonArray([{type,message0:message,args0:[...(member?[{type:'input_value',name:'OBJ'}]:[]),...params.map((a,i)=>({type:'input_value',name:'ARG'+i,check:types[a.type]}))],colour:195,inputsInline:false,tooltip:String((!original&&t.description)||b.function),...(b.returns==='void'?{previousStatement:null,nextStatement:null}:{output:types[b.returns]})}]);
  G.forBlock[type]=(block,g)=>{if(p.library){const lib=p.library;if(p.language==='python')g.definitions_['hbp_import_'+lib]='import '+lib;else g.definitions_['hbp_import_'+lib]='const '+lib+' = require('+JSON.stringify(lib)+');';}
  const args=params.map((a,i)=>g.valueToCode(block,'ARG'+i,O.NONE)||(p.language==='python'?'None':'undefined'));const receiver=member?g.valueToCode(block,'OBJ',O.NONE):'';if(member&&!receiver)throw Error('Подключите объект для '+b.function);const base=member?'('+receiver+').'+b.function:b.function;const call=b.kind==='property'?base:(b.kind==='constructor'&&p.language==='javascript'?'new ':'')+base+'('+args.join(', ')+')';return b.returns==='void'?call+(p.language==='javascript'?';':'')+'\n':[call,O.ATOMIC];};
- specs.push({type,cat:'Расширения',label:message,keywords:[b.function,t.name,t.description,...params.map(a=>a.name),...Object.values(t.parameters||{}),...(Array.isArray(t.keywords)?t.keywords:[])].join(' '),example:b.function});
- }return p.blocks.map(b=>({kind:'block',type:key(p)+b.id}));
+ specs.push({type,packId:p.id,packName:(!original&&locale._meta?.name)||p.id,cat:'Расширения',label:message,keywords:[b.function,t.name,t.description,...params.map(a=>a.name),...Object.values(t.parameters||{}),...(Array.isArray(t.keywords)?t.keywords:[])].join(' '),example:b.function});
+ }return ordered.map(b=>({kind:'block',type:key(p)+b.id}));
 }
 function read(lang){try{const a=JSON.parse(localStorage.getItem('hbp:'+lang)||'[]');return Array.isArray(a)?a:[]}catch{return []}}
 function boot(lang,B,G,O,specs){const groups=[],original=localStorage.getItem('hbp:original:'+lang)==='1';for(const entry of read(lang)){try{if(entry.pack.language!==lang)continue;groups.push({kind:'category',name:(!original&&entry.locale?._meta?.name)||entry.pack.id,colour:195,contents:register(entry.pack,B,G,O,specs,entry.locale||{},original)})}catch(e){console.error('HBP',e)}}return groups;}

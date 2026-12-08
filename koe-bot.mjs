@@ -221,6 +221,24 @@ await session('HELP-HTML-TITLE',async(p,check)=>{
   return run(p,'Без заголовка');
  });
 });
+await session('HBP-START',async(p,check)=>{
+ await check('Installed pack starts with its suggested block before and after reload',async()=>{
+  const pack={format:'hybrid-block-pack',version:1,id:'starter',language:'javascript',
+   startWith:['round'],blocks:['abs','round','ceil'].map(id=>({id,function:'Math.'+id,parameters:[{name:'x',type:'number'}],returns:'number'}))};
+  await p.locator('#lang').selectOption('javascript');await click(p,'project');
+  const message=p.waitForEvent('dialog');
+  await p.locator('#hbpFile').setInputFiles({name:'starter.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
+  assert.match((await message).message(),/Пакет установлен/);await click(p,'closeProject');
+  for(const reload of [false,true]){
+   if(reload){await p.reload();await p.locator('#workspace svg').first().waitFor()}
+   await click(p,'blocks');await p.locator('[data-category="Расширения"]').click();
+   assert.equal(await p.locator('#results .packHeading').first().innerText(),'starter');
+   const ids=await p.locator('#results .blockPreview').evaluateAll(items=>items.map(el=>el.dataset.type));
+   assert.deepEqual(ids,['hbp_starter_round','hbp_starter_abs','hbp_starter_ceil']);
+   await click(p,'closeSheet');
+  }
+ });
+});
 await session('BLOCK-HELP',async(p,check)=>{
  await check('Read loop example without inserting a block',async()=>{
   await search(p,'повторить');

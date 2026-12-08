@@ -1,5 +1,6 @@
 // All examples are display-only, including text supplied by an extension.
 (function(root){
+const tr=value=>root.HSLocale?.t(value)??value;
 const packs=new Map(), generators=new Map();
 const types={string:'текст',number:'число',integer:'целое число',boolean:'истина или ложь',array:'список',any:'произвольное значение',void:'выполняет действие',String:'текст',Number:'число',Boolean:'истина или ложь',Array:'список'};
 const libraryLessons={
@@ -25,18 +26,18 @@ function builtin(type,lang){
 }
 function section(parent,title,value){
  if(typeof value!=='string'||!value.trim())return;
- const h=document.createElement('h3'),v=document.createElement('pre');h.textContent=title;v.textContent=value;parent.append(h,v);
+ const h=document.createElement('h3'),v=document.createElement('pre');h.textContent=tr(title);v.textContent=value;parent.append(h,v);
 }
 function blockPreview(B,dialog,node,lang,close){
  const title=document.createElement('h3'),scroll=document.createElement('div'),host=document.createElement('div');
- title.textContent='Блоки';scroll.className='hsHelpScroll';host.className='hsHelpCanvas';
+ title.textContent=tr('Блоки');scroll.className='hsHelpScroll';host.className='hsHelpCanvas';
  const pair=document.createElement('div'),blocks=document.createElement('section'),source=document.createElement('section');
  pair.className='hsHelpPair';blocks.append(title,scroll);scroll.append(host);pair.append(blocks,source);close.after(pair);
  const code=document.createElement('pre'),heading=document.createElement('h3');
  heading.textContent=({python:'Python',javascript:'JavaScript',lua:'Lua'})[lang];source.append(heading,code);
  const tabs=document.createElement('div');tabs.className='hsHelpTabs';pair.before(tabs);
  for(const [view,label] of [['blocks','Блоки'],['code',heading.textContent]]){
-  const button=document.createElement('button');button.type='button';button.textContent=label;
+  const button=document.createElement('button');button.type='button';button.textContent=tr(label);
   button.setAttribute('aria-pressed',String(view==='blocks'));button.onclick=()=>{
    pair.dataset.view=view;for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab===button));
   };tabs.append(button);
@@ -204,7 +205,7 @@ function blockPreview(B,dialog,node,lang,close){
 }
 function show(B,node,label,lang){
  const dialog=document.createElement('dialog');dialog.className='hsBlockHelp';
- const heading=document.createElement('h2'),close=document.createElement('button');heading.textContent=label||node.type;close.textContent='Закрыть';close.onclick=()=>dialog.close();
+ const heading=document.createElement('h2'),close=document.createElement('button');heading.textContent=label||node.type;close.textContent=tr('Закрыть');close.onclick=()=>dialog.close();
  dialog.setAttribute('aria-label','Справка о блоке');dialog.append(heading,close);
  const meta=packs.get(node.type),lesson=builtin(node.type,lang)||libraryLessons[meta?.block.function]||libraryLessons[(meta?.block.receiverType||'').split('.').pop()+'.'+meta?.block.function]||{};
  const w=new B.Workspace();
@@ -212,12 +213,12 @@ function show(B,node,label,lang){
   const b=w.newBlock(node.type);
   for(const [k,v] of Object.entries(node.fields||{}))if(k!=='VAR'&&b.getField(k))b.setFieldValue(v,k);
   const t=meta?.translation||{},p=meta?.block;
-  const describe=x=>types[x]||x;
+  const describe=x=>tr(types[x]||x);
   const tooltip=b.getTooltip();
-  section(dialog,'Что делает',[t.description,p?.description,lesson.description,tooltip,label].find(x=>typeof x==='string'&&x.trim()&&x!==p?.function)||p?.function);
+  section(dialog,'Что делает',[t.description,p?.description,tr(lesson.description),tooltip,label].find(x=>typeof x==='string'&&x.trim()&&x!==p?.function)||p?.function);
   const inputs=p?[...(p.receiverType?['Объект · '+p.receiverType]:[]),...p.parameters.map(a=>(t.parameters?.[a.name]||a.name)+' · '+describe(a.type))]:b.inputList.filter(i=>i.connection).map(i=>i.name+' · '+(i.type===B.inputs.inputTypes.STATEMENT?'действия внутри блока':(i.connection.getCheck()||['значение']).map(describe).join(' / ')));
   section(dialog,'Что подключить',inputs.join('\n'));
-  section(dialog,'Что возвращает',lesson.returns||describe(p?.resultType||p?.returns)||(b.outputConnection?(b.outputConnection.getCheck()||['значение для другого блока']).map(describe).join(' / '):'Выполняет действие. Следующий блок продолжает программу.'));
+  section(dialog,'Что возвращает',lesson.returns||describe(p?.resultType||p?.returns)||(b.outputConnection?(b.outputConnection.getCheck()||['значение для другого блока']).map(describe).join(' / '):tr('Выполняет действие. Следующий блок продолжает программу.')));
  }finally{w.dispose()}
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  dialog.addEventListener('keydown',e=>e.stopPropagation());
@@ -231,7 +232,7 @@ function row(button,B,node,label,lang){
 function workspaceMenu(B,getLanguage){
  B.ContextMenuRegistry.registry.register({
   id:'hsBlockHelp',weight:2,scopeType:B.ContextMenuRegistry.ScopeType.BLOCK,
-  displayText:'Справка о блоке',preconditionFn:s=>s.block?'enabled':'hidden',
+  displayText:tr('Справка о блоке'),preconditionFn:s=>s.block?'enabled':'hidden',
   callback:s=>show(B,{type:s.block.type},s.block.toString(70),getLanguage())
  });
 }

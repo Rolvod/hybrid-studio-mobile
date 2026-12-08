@@ -1,6 +1,6 @@
 export function registerPython(Blockly,G,O){
 const specs=[];
-function add(cat,type,label,args,output,code,keywords=''){
+function add(cat,type,label,args,output,code,keywords=''){label=globalThis.HSLocale?.t(label)??label;
  const colour=({Переменные:35,Математика:135,Логика:65,Циклы:165,Строки:260,Списки:320,Функции:285,Ввод:210,Словари:300,Файлы:190,Библиотеки:220,Дополнительно:0,'Локальные переменные':35,'Множества и кортежи':175,'Встроенные функции':115,'Исключения':15})[cat]??210;
  const def={type,message0:label,args0:args,colour,tooltip:keywords||label,inputsInline:true};
  if(output)def.output=null;else{def.previousStatement=null;def.nextStatement=null;}

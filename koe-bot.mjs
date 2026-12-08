@@ -206,6 +206,26 @@ for(const [lang,id,lib,fn,arg,expected] of [
   });
  });
 }
+await session('INTERFACE-LANGUAGE',async(p,check)=>{
+ await check('Keep the JSON translation when switching UI languages',async()=>{
+  const pack={format:'hybrid-block-pack',version:1,id:'langtest',language:'javascript',blocks:[{id:'sqrt',function:'Math.sqrt',parameters:[{name:'x',type:'number'}],returns:'number'}]};
+  await p.locator('#lang').selectOption('javascript');
+  await click(p,'project');
+  const installed=p.waitForEvent('dialog');
+  await p.locator('#hbpFile').setInputFiles({name:'pack.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});await installed;
+  const locale={sqrt:{name:'Mi raíz',parameters:{x:'mi número'}}};
+  await p.locator('#packLocaleFile').setInputFiles({name:'custom.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(locale))});
+  await p.waitForFunction(()=>!document.querySelector('#projectSheet')?.open && document.querySelector('#workspace svg'));
+  for(const [language,runLabel] of [['kk','Іске қосу'],['en','Run']]){
+   await click(p,'project');await p.selectOption('#hsInterfaceLanguage',language);
+   await p.waitForFunction(l=>document.documentElement.lang===l,language);
+   assert.equal(await p.locator('#run span').textContent(),runLabel);
+   assert.equal(await p.locator('#lang').inputValue(),'javascript');
+   const hits=await search(p,'Mi raíz');assert(hits.some(x=>x.type==='hbp_langtest_sqrt'&&x.label.includes('Mi raíz')));
+   await click(p,'closeSheet');
+  }
+ });
+});
 await session('HELP-HTML-TITLE',async(p,check)=>{
  await check('Run the generated BeautifulSoup help example',async()=>{
   await click(p,'project');

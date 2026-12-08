@@ -1,3 +1,5 @@
+import './interface-locale.js';
+import * as En from 'blockly/msg/en';
 import './block-help.js';
 import './block-help.css';
 import './scope.js';
@@ -16,7 +18,9 @@ import {highlight} from './highlight.js';
 import {registerPython} from './core-python.js';
 import {registerJS} from './core-js.js';
 import {HSSearch} from './core-search.js';
-Blockly.setLocale(Ru);
+HSLocale.setup();
+Blockly.setLocale(HSLocale.language==='ru'?Ru:En);
+if(HSLocale.language==='kk')Blockly.setLocale(HSLocale.kk);
 HSBlockHelp.workspaceMenu(Blockly,()=>document.getElementById('lang').value);
 const pyCore=registerPython(Blockly,pythonGenerator,PyOrder),jsCore=registerJS(Blockly,javascriptGenerator,JsOrder);
 for(const [lang,g,o,c] of [['python',pythonGenerator,PyOrder,pyCore],['javascript',javascriptGenerator,JsOrder,jsCore]]){globalThis.HSScope.install(lang,Blockly,g,o,c.specs);globalThis.HSOOP.install(lang,Blockly,g,o,c.specs);globalThis.HBP.boot(lang,Blockly,g,o,c.specs);}
@@ -110,7 +114,7 @@ const previewObserver=new IntersectionObserver(entries=>{
 },{root:$('results'),rootMargin:'120px'});
 function blockAction(d,label,fn){
  const b=document.createElement('button');b.className='blockCard';b.type='button';
- const title=document.createElement('span');title.className='blockCardTitle';title.textContent=label;
+ const title=document.createElement('span');title.className='blockCardTitle';title.textContent=d.packId?label:HSLocale.t(label);
  const slot=document.createElement('span');slot.className='blockPreview';slot.dataset.type=d.type;slot.dataset.fields=JSON.stringify(d.fields||{});slot.textContent='…';
  b.append(title,slot);b.onclick=fn;$('results').append(HSBlockHelp.row(b,Blockly,d,label,$('lang').value));previewObserver.observe(slot);
 }
@@ -119,7 +123,7 @@ const categoryMeta={
 const normalizedCat=c=>({Математика:'Числа',Строки:'Текст',Ввод:'Ввод и вывод'})[c]||c;
 const shortLabels={hs_change:'Изменить переменную',hs_print:'Вывести значение',hs_input:'Ввести значение',hs_math:'Арифметическая операция',hs_unary:'Математическая функция',hs_listop:'Добавить / удалить / расширить список',hs_sort:'Сортировать / развернуть / очистить список',hs_setop:'Операция над множествами',hs_collection:'Создать коллекцию',hs_builtin:'Встроенная функция коллекции',hs_textop:'Операция над текстом',hs_textarg:'Поиск и обработка текста',hs_mathlib:'Функция модуля math',hs_mathconst:'Математическая константа',hs_local_change:'Изменить локальную переменную',hs_listquery:'Количество / индекс элемента',js_remove:'Удалить элемент массива по индексу',js_input:'Ввести текст',js_print:'Вывести значение'};
 const cleanLabel=d=>shortLabels[d.type]||String(d.label??d.type).replace(/%\d+/g,'…').replace(/\s+/g,' ').trim();
-function catalog(){const py=$('lang').value==='python';const custom=(py?pyCore.specs:jsCore.specs).map(d=>({...d,cat:normalizedCat(d.cat)}));const standard=Object.keys(aliases).map(type=>({type,label:display[type]?.[0]||aliases[type],keywords:aliases[type],cat:groups.find(g=>g[1].includes(type))?.[0]})).map(d=>({...d,cat:!py&&d.cat==='Списки'?'Массивы':d.cat}));return [...standard,...custom].filter(d=>d.cat&&Blockly.Blocks[d.type]&&!globalThis.HSContextRules.legacy(d.type));}
+function catalog(){const py=$('lang').value==='python';const custom=(py?pyCore.specs:jsCore.specs).map(d=>({...d,cat:normalizedCat(d.cat)}));const standard=Object.keys(aliases).map(type=>({type,label:HSLocale.t(display[type]?.[0]||aliases[type]),keywords:aliases[type],cat:groups.find(g=>g[1].includes(type))?.[0]})).map(d=>({...d,cat:!py&&d.cat==='Списки'?'Массивы':d.cat}));return [...standard,...custom].filter(d=>d.cat&&Blockly.Blocks[d.type]&&!globalThis.HSContextRules.legacy(d.type));}
 function render(){previewObserver.disconnect();$('results').scrollTop=0;const q=$('search').value.trim().toLowerCase();$('results').replaceChildren();const owner=mode==='context'?contextOwner:ws.getBlockById(selected);if(!q&&!target&&category==='Переменные'){action('+ Создать переменную',()=>{const name=prompt('Имя переменной');if(name?.trim()){ws.getVariableMap().createVariable(name.trim());render()}});}
 let rows=catalog();if(mode==='context'&&owner&&target){const before=target===owner.previousConnection;
  const destination=before?{type:Blockly.ConnectionType.NEXT_STATEMENT,getCheck:()=>target.getCheck()}:target;
@@ -134,8 +138,8 @@ for(const d of rows){
   const heading=document.createElement('h3');heading.className='packHeading';heading.textContent=d.packName;
   $('results').append(heading);lastPack=d.packId;
  }
- const [symbol,color]=categoryMeta[d.cat]||['›','#839ab8'];blockAction(d,d.fields?d.label:cleanLabel(d),()=>add(d.type,null,d.fields,d.inputs))}if(!$('results').children.length)$('results').textContent='Ничего не найдено';if(mode==='context'&&!q&&owner){action('Свернуть / развернуть',()=>{owner.setCollapsed(!owner.isCollapsed());$('sheet').close()})}}
-function open(m,requested=null){mode=m;category='';target=null;contextOwner=m==='context'?(ws.getBlockById(selected)||null):null;$('sheetTitle').textContent=m==='context'?'Контекст':'Блоки';$('search').value='';$('categories').replaceChildren();for(const name of new Set(catalog().map(d=>d.cat))){const b=document.createElement('button');b.dataset.category=name;const [symbol,color]=categoryMeta[name]||['›','#839ab8'];const i=document.createElement('span');i.textContent=symbol;i.style.color=color;i.className='catIcon';const t=document.createElement('span');t.textContent=name;b.append(i,t);b.onclick=()=>{category=category===name?'':name;for(const el of $('categories').children)el.classList.toggle('active',el.dataset.category===category);render()};$('categories').append(b)}const owner=contextOwner;$('deleteBlock').hidden=!owner;$('sockets').replaceChildren();if(m==='context'&&owner){const sockets=socketsOf(owner);target=requested||sockets[0]?.[1]||null;for(const [name,c] of sockets){const b=document.createElement('button');b.textContent=name;b.classList.toggle('active',c===target);b.onclick=()=>{target=c;for(const el of $('sockets').children)el.classList.toggle('active',el===b);render()};$('sockets').append(b)}}render();$('sheet').showModal();scheduleMarkers()}
+ const [symbol,color]=categoryMeta[d.cat]||['›','#839ab8'];blockAction(d,d.fields?d.label:cleanLabel(d),()=>add(d.type,null,d.fields,d.inputs))}if(!$('results').children.length)$('results').textContent=HSLocale.t('Ничего не найдено');if(mode==='context'&&!q&&owner){action('Свернуть / развернуть',()=>{owner.setCollapsed(!owner.isCollapsed());$('sheet').close()})}}
+function open(m,requested=null){mode=m;category='';target=null;contextOwner=m==='context'?(ws.getBlockById(selected)||null):null;$('sheetTitle').textContent=HSLocale.t(m==='context'?'Контекст':'Блоки');$('search').value='';$('categories').replaceChildren();for(const name of new Set(catalog().map(d=>d.cat))){const b=document.createElement('button');b.dataset.category=name;const [symbol,color]=categoryMeta[name]||['›','#839ab8'];const i=document.createElement('span');i.textContent=symbol;i.style.color=color;i.className='catIcon';const t=document.createElement('span');t.textContent=HSLocale.t(name);b.append(i,t);b.onclick=()=>{category=category===name?'':name;for(const el of $('categories').children)el.classList.toggle('active',el.dataset.category===category);render()};$('categories').append(b)}const owner=contextOwner;$('deleteBlock').hidden=!owner;$('sockets').replaceChildren();if(m==='context'&&owner){const sockets=socketsOf(owner);target=requested||sockets[0]?.[1]||null;for(const [name,c] of sockets){const b=document.createElement('button');b.textContent=name;b.classList.toggle('active',c===target);b.onclick=()=>{target=c;for(const el of $('sockets').children)el.classList.toggle('active',el===b);render()};$('sockets').append(b)}}render();$('sheet').showModal();scheduleMarkers()}
 $('blocks').onclick=()=>open('all');$('context').onclick=()=>open('context');$('searchOpen').onclick=()=>{open('all');$('search').focus()};$('closeSheet').onclick=()=>$('sheet').close();$('search').oninput=render;
 new ResizeObserver(()=>Blockly.svgResize(ws)).observe($('workspace'));
 
@@ -159,7 +163,7 @@ function installDependency(pack){
   worker.postMessage({lang:'python',installOnly:true,dependencies:[{library:pack.library,distribution:pack.distribution}]});
  });
 }
-function run(){stop();$('terminal').textContent='';$('copy').textContent='Копировать';if($('preview').open)$('preview').close();if(!$('console').open)$('console').showModal();let code;try{code=generate()}catch(e){log('Ошибка генерации: '+e.message);return}log('Запуск '+$('lang').value+'…');$('stopRun').hidden=false;runner=new Worker(new URL('./runner.js',import.meta.url),{type:'module'});runner.onmessage=e=>{const m=e.data;if(m.kind==='ready'){armTimer()}else if(m.kind==='input'){clearTimeout(runTimer);waiting=true;log(m.text);$('stdinRow').hidden=false;$('stdin').focus()}else if(m.kind==='done'){stop('Программа завершена')}else if(m.kind==='error'){log('Ошибка: '+m.text);stop()}else log(m.text)};runner.onerror=e=>stop('Ошибка среды: '+e.message);const lang=$('lang').value,dependencies=lang==='python'?dependenciesForProject(code):[];runner.postMessage({lang,code,dependencies});if(dependencies.length)runTimer=setTimeout(()=>stop('Истекло время установки Python-пакета'),120000);else armTimer()}
+function run(){stop();$('terminal').textContent='';$('copy').textContent=HSLocale.t('Копировать');if($('preview').open)$('preview').close();if(!$('console').open)$('console').showModal();let code;try{code=generate()}catch(e){log('Ошибка генерации: '+e.message);return}log('Запуск '+$('lang').value+'…');$('stopRun').hidden=false;runner=new Worker(new URL('./runner.js',import.meta.url),{type:'module'});runner.onmessage=e=>{const m=e.data;if(m.kind==='ready'){armTimer()}else if(m.kind==='input'){clearTimeout(runTimer);waiting=true;log(m.text);$('stdinRow').hidden=false;$('stdin').focus()}else if(m.kind==='done'){stop('Программа завершена')}else if(m.kind==='error'){log('Ошибка: '+m.text);stop()}else log(m.text)};runner.onerror=e=>stop('Ошибка среды: '+e.message);const lang=$('lang').value,dependencies=lang==='python'?dependenciesForProject(code):[];runner.postMessage({lang,code,dependencies});if(dependencies.length)runTimer=setTimeout(()=>stop('Истекло время установки Python-пакета'),120000);else armTimer()}
 $('run').onclick=run;$('runCode').onclick=run;$('stopRun').onclick=()=>stop('Остановлено');$('closeConsole').onclick=()=>{stop();$('console').close()};$('console').addEventListener('cancel',()=>stop());$('sendInput').onclick=()=>{if(!runner||!waiting)return;const value=$('stdin').value;const bytes=new TextEncoder().encode(value);if(bytes.length>65536){log('Слишком длинный ввод');return}runner.postMessage({input:value});waiting=false;log('> '+value);$('stdin').value='';$('stdinRow').hidden=true;armTimer()};$('stdin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('sendInput').click()}});
 
 function download(name,data){const url=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -171,5 +175,30 @@ $('hbpImport').onclick=()=>$('hbpFile').click();
 $('hbpFile').onchange=async()=>{const button=$('hbpImport'),old=button.textContent;try{const file=$('hbpFile').files[0];if(!file)return;const data=JSON.parse(await file.text()),pack=globalThis.HBP.validate(data.pack||data),locale=data.locale||{};globalThis.HBP.validateLocale(pack,locale);if(pack.language==='javascript'&&pack.library)throw Error('Node.js модули недоступны в мобильной среде');const k='hbp:'+pack.language,entries=JSON.parse(localStorage.getItem(k)||'[]');if(entries.some(e=>e.pack.id===pack.id))throw Error('Пакет уже установлен');if(pack.language==='python'&&pack.library){
  button.disabled=true;button.textContent='Установка '+(pack.distribution||pack.library)+'…';
  try{await installDependency(pack)}catch(e){throw Error('Не удалось установить '+(pack.distribution||pack.library)+': '+e.message)}
- }const [g,o,c]=pack.language==='python'?[pythonGenerator,PyOrder,pyCore]:[javascriptGenerator,JsOrder,jsCore];globalThis.HBP.register(pack,Blockly,g,o,c.specs,locale);entries.push({pack,locale});localStorage.setItem(k,JSON.stringify(entries));alert('Пакет установлен: '+pack.id)}catch(e){alert(e.message)}finally{button.disabled=false;button.textContent=old;$('hbpFile').value=''}};
+ }const [g,o,c]=pack.language==='python'?[pythonGenerator,PyOrder,pyCore]:[javascriptGenerator,JsOrder,jsCore];globalThis.HBP.register(pack,Blockly,g,o,c.specs,locale);entries.push({pack,locale});localStorage.setItem(k,JSON.stringify(entries));refreshPackTranslations();alert('Пакет установлен: '+pack.id)}catch(e){alert(e.message)}finally{button.disabled=false;button.textContent=old;$('hbpFile').value=''}};
 $('hbpTemplate').onclick=()=>download('template.hbp.json',JSON.stringify(globalThis.HBP.template($('lang').value),null,2));
+
+function installedPacks(){return JSON.parse(localStorage.getItem('hbp:'+$('lang').value)||'[]')}
+function refreshPackTranslations(){
+ const select=$('packLocaleTarget'),previous=select.value;
+ const entries=installedPacks();
+ select.replaceChildren(...entries.map(e=>new Option(e.locale?._meta?.name||e.pack.id,e.pack.id)));
+ if(entries.some(e=>e.pack.id===previous))select.value=previous;
+ $('packLocaleControls').hidden=!entries.length;
+}
+$('project').addEventListener('click',refreshPackTranslations);
+$('packLocaleExport').onclick=()=>{
+ const entry=installedPacks().find(e=>e.pack.id===$('packLocaleTarget').value);
+ if(entry)download(entry.pack.id+'.translation.json',JSON.stringify(HBP.translationTemplate(entry.pack,entry.locale),null,2));
+};
+$('packLocaleImport').onclick=()=>$('packLocaleFile').click();
+$('packLocaleFile').onchange=async e=>{
+ try{
+  const file=e.target.files[0];if(!file)return;
+  const entries=installedPacks(),entry=entries.find(e=>e.pack.id===$('packLocaleTarget').value);
+  if(!entry)return;
+  entry.locale=HBP.validateLocale(entry.pack,JSON.parse(await file.text()));
+  localStorage.setItem('hbp:'+$('lang').value,JSON.stringify(entries));
+  location.reload();
+ }catch(error){alert(error.message)}finally{e.target.value=''}
+};

@@ -189,10 +189,11 @@ for(const [lang,id,lib,fn,arg,expected] of [
     assert(await canvas.locator('.blocklyBlockCanvas [data-id]').count()>=2);
     assert(await canvas.evaluate(el=>{
      const box=el.getBoundingClientRect();
-     return box.width>0 && box.height>0 && box.top>=0 && box.top<innerHeight && el.parentElement.nextElementSibling.textContent==='Что делает';
+     return box.width>0 && box.height>0 && box.top>=0 && box.top<innerHeight && el.closest('.hsHelpPair').querySelector('pre').textContent.trim().length>0;
     }));
+    await p.locator('.hsHelpTabs button').last().tap();
     const text=await p.locator('.hsBlockHelp').innerText();
-    assert(text.includes(fn.split('.').pop()) && text.includes('Вывод примера'),text);
+    assert(text.includes(fn.split('.').pop()) && text.includes('Python'),text);
     await p.locator('.hsBlockHelp button').first().click();await click(p,'closeSheet');
    }
    const value=typeof arg==='string'?{type:'text',fields:{TEXT:arg}}:number(arg);
@@ -206,25 +207,21 @@ for(const [lang,id,lib,fn,arg,expected] of [
  });
 }
 await session('HELP-HTML-TITLE',async(p,check)=>{
- await check('Run the example from Requests help against the editor test server',async()=>{
-  for(const [library,fn] of [['requests','requests.get'],['bs4','bs4.BeautifulSoup']]){
-   await click(p,'project');
-   const pack={format:'hybrid-block-pack',version:1,id:'guide_'+library,language:'python',library,
-    blocks:[{id:'demo',function:fn,parameters:[{name:'value',type:'string'}],returns:'any'}]};
-   const message=p.waitForEvent('dialog',{timeout:125000});
-   await p.locator('#hbpFile').setInputFiles({name:'guide.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
-   assert.match((await message).message(),/Пакет установлен/);await click(p,'closeProject');
-  }
-  await search(p,'requests.get');
-  await p.locator('.hsHelpRow').filter({has:p.locator('[data-type=hbp_guide_requests_demo]')}).locator('.hsHelpButton').click();
-  const example=await p.locator('.hsBlockHelp details pre').first().textContent();
+ await check('Run the generated BeautifulSoup help example',async()=>{
+  await click(p,'project');
+  const pack={format:'hybrid-block-pack',version:1,id:'guide',language:'python',library:'bs4',
+   blocks:[{id:'text',function:'get_text',kind:'method',receiverType:'bs4.element.Tag',parameters:[],returns:'string'}]};
+  const msg=p.waitForEvent('dialog',{timeout:125000});
+  await p.locator('#hbpFile').setInputFiles({name:'guide.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
+  assert.match((await msg).message(),/Пакет установлен/);await p.reload();await search(p,'get_text');
+  await p.locator('.hsHelpRow').filter({has:p.locator('[data-type=hbp_guide_text]')}).locator('.hsHelpButton').tap();
+  const pair=p.locator('.hsHelpPair');
+  assert(await pair.locator('.blocklyBlockCanvas [data-id]').count()>=9);
+  const example=await pair.locator('pre').first().textContent();
+  for(const term of ['BeautifulSoup','select_one','if title','get_text','print'])assert(example.includes(term),example);
   await p.locator('.hsBlockHelp button').first().click();await click(p,'closeSheet');
-  const source=example.replace('https://example.org','http://127.0.0.1:4173/index.html');
-  await load(p,fixture('python',[{type:'hs_raw',fields:{CODE:source}}]));
-  await run(p,'Hybrid Studio Mobile');
-  const noTitle=example.replace('https://example.org','http://127.0.0.1:4173/python/wheel-sources.json');
-  await load(p,fixture('python',[{type:'hs_raw',fields:{CODE:noTitle}}]));
-  return run(p,'Без заголовка');
+  await load(p,fixture('python',[{type:'hs_raw',fields:{CODE:example}}]));
+  return run(p,'Привет');
  });
 });
 await session('HBP-START',async(p,check)=>{

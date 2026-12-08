@@ -4,3 +4,15 @@ dialog.hsBlockHelp{box-sizing:border-box;margin:auto;inset:0;width:min(520px,94v
 .hsBlockHelp::backdrop{background:#070a1099}.hsBlockHelp h2{display:inline;font-size:18px}.hsBlockHelp>button{float:right}.hsBlockHelp h3{clear:both;font-size:14px;margin:16px 0 5px}.hsBlockHelp pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:inherit}
 .hsHelpCanvas{height:110px;width:100%;position:relative;pointer-events:none}
 .hsHelpScroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain}.hsHelpCanvas{min-width:100%}
+
+dialog.hsBlockHelp{width:min(1080px,96vw)}
+.hsHelpPair{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;clear:both}
+.hsHelpPair section{min-width:0}.hsHelpPair pre{padding:10px;background:#151b25;border-radius:6px}
+@media(max-width:700px){.hsHelpPair{grid-template-columns:minmax(0,1fr);gap:0}}
+
+.hsHelpTabs{display:none}
+@media(max-width:700px){
+ .hsHelpTabs{display:flex;clear:both;gap:4px;padding-top:10px}
+ .hsHelpTabs button{flex:1;min-height:40px}.hsHelpTabs [aria-pressed=true]{background:#365780;color:white}
+ .hsHelpPair[data-view=blocks]>section+section,.hsHelpPair[data-view=code]>section:first-child{display:none}
+}

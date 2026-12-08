@@ -1,82 +1,27 @@
 // All examples are display-only, including text supplied by an extension.
 (function(root){
-const packs=new Map();
+const packs=new Map(), generators=new Map();
 const types={string:'текст',number:'число',integer:'целое число',boolean:'истина или ложь',array:'список',any:'произвольное значение',void:'выполняет действие',String:'текст',Number:'число',Boolean:'истина или ложь',Array:'список'};
-const html='from bs4 import BeautifulSoup\nsoup = BeautifulSoup("<h1>Привет</h1>", "html.parser")';
 const libraryLessons={
- 'Tag.get_text':{description:'Собирает текст внутри найденного HTML-тега. Параметр strip=True убирает пробелы по краям текстовых фрагментов.',returns:'Строка с текстом.',code:html+'\nheading = soup.select_one("h1")\nif heading:\n    print(heading.get_text(strip=True))',output:'Привет'},
+ 'Tag.get_text':{description:'Собирает текст внутри найденного HTML-тега. Параметр strip=True убирает пробелы по краям текстовых фрагментов.',returns:'Строка с текстом.'},
 
- 'Response.text':{description:'Берёт тело HTTP-ответа в виде строки. Эту строку можно передать в парсер HTML.',returns:'Текст страницы.',code:'import requests\nr = requests.get("https://example.org", timeout=10)\nprint(r.text[:80])',output:'Первые 80 символов ответа. Текст зависит от страницы.'},
- 'BeautifulSoup.select_one':{description:'Ищет первый элемент по CSS-селектору. Например, h1 означает первый заголовок h1.',returns:'Найденный тег или None, если совпадений нет.',code:html+'\nheading = soup.select_one("h1")\nif heading:\n    print(heading.get_text())',output:'Привет'},
+ 'Response.text':{description:'Берёт тело HTTP-ответа в виде строки. Эту строку можно передать в парсер HTML.',returns:'Текст страницы.'},
+ 'BeautifulSoup.select_one':{description:'Ищет первый элемент по CSS-селектору. Например, h1 означает первый заголовок h1.',returns:'Найденный тег или None, если совпадений нет.'},
 
- 'requests.get':{description:'Запрашивает страницу по адресу. Сохрани ответ в переменную, чтобы посмотреть статус или прочитать HTML.',returns:'Response — объект ответа. Поле .text содержит текст страницы.',code:'import requests\nresponse = requests.get("https://example.org", timeout=10)\nresponse.raise_for_status()\nprint(response.status_code)',output:'200 при успешном ответе со статусом 200.',next:'Передай response.text в BeautifulSoup вместе с "html.parser".'},
- 'bs4.BeautifulSoup':{description:'Разбирает строку HTML в дерево, по которому можно искать элементы.',returns:'BeautifulSoup — разобранный документ.',code:html+'\nheading = soup.select_one("h1")\nif heading:\n    print(heading.get_text(strip=True))',output:'Привет',next:'Для загруженной страницы подставь response.text вместо строки HTML.'},
- 'flask.Flask':{description:'Создаёт приложение Flask. Затем к нему можно привязать адрес и функцию, которая отвечает посетителю.',returns:'Flask — объект приложения.',code:'from flask import Flask\napp = Flask(__name__)\n\n@app.get("/")\ndef home():\n    return "Привет"\n\nwith app.test_client() as client:\n    print(client.get("/").get_data(as_text=True))',output:'Привет',next:'В примере test_client отправляет запрос внутри программы. Для отдельного сервера на ПК используй app.run().'}
+ 'requests.get':{description:'Запрашивает страницу по адресу. Сохрани ответ в переменную, чтобы посмотреть статус или прочитать HTML.',returns:'Response — объект ответа. Поле .text содержит текст страницы.'},
+ 'bs4.BeautifulSoup':{description:'Разбирает строку HTML в дерево, по которому можно искать элементы.',returns:'BeautifulSoup — разобранный документ.'},
+ 'flask.Flask':{description:'Создаёт приложение Flask. Затем к нему можно привязать адрес и функцию, которая отвечает посетителю.',returns:'Flask — объект приложения.'},
 };
-const pageTitleExample = [
- 'import requests',
- 'from bs4 import BeautifulSoup',
- '',
- 'response = requests.get("https://example.org", timeout=10)',
- 'response.raise_for_status()',
- 'page = BeautifulSoup(response.text, "html.parser")',
- 'title = page.select_one("title")',
- 'print(title.get_text(strip=True) if title else "Без заголовка")'
-].join('\n');
-const collectionCode={
- python:'items = ["ключ", "щит"]\nfor item in items:\n    print(item)',
- javascript:'const items = ["ключ", "щит"];\nfor (const item of items) {\n  console.log(item);\n}',
- lua:'local items = {"ключ", "щит"}\nfor i, item in ipairs(items) do\n  print(item)\nend'
-};
-function chainLesson(type,lang){
- const collection=['lists_create_with','hs_scope_each','js_scope_each','controls_forEach','hs_foreach','lua_each','lua_table'];
- if(collection.includes(type)){
-  const create=['lists_create_with','lua_table'].includes(type);
-  return {
-   description:create?'Собирает элементы в одну коллекцию в заданном порядке.':'Берёт очередной элемент коллекции, даёт ему имя item и выполняет вложенные команды. Для пустой коллекции тело пропускается.',
-   returns:create?(lang==='lua'?'Таблица со значениями.':lang==='javascript'?'Массив со значениями.':'Список со значениями.'):'Цикл выполняет действия для каждого элемента.',
-   steps:['Создай коллекцию с текстами «ключ» и «щит».','Подключи её во вход цикла «для каждого». Назови текущий элемент item.','Внутрь цикла поставь вывод и подключи к нему значение item.'],
-   code:collectionCode[lang],output:'ключ\nщит'
-  };
- }
- const call=/^(?:(?:hs|js)_scope_call|lua_call)(\d+)(_stmt)?$/.exec(type);
- const def=['hs_scope_def','js_scope_def','lua_def'].includes(type);
- const ret=['hs_scope_return','js_scope_return','lua_return'].includes(type);
- if(!def&&!ret&&!call)return;
- const count=call?Number(call[1]):1,stmt=Boolean(call?.[2]),js=lang==='javascript',lua=lang==='lua';
- const args=Array.from({length:count},(_,i)=>count===1?'x':'x'+(i+1));
- const values=args.map((_,i)=>String(4+i));
- const expression=count===1?'x * 2':args.join(' + ')||'8';
- const name=count===1?'double':'score';
- const print=v=>js?'console.log('+v+');':'print('+v+')';
- const body=stmt?print(expression):'return '+expression+(js?';':'');
- const signature=name+'('+args.join(', ')+')',invoke=name+'('+values.join(', ')+')';
- const code=(js?'function '+signature+' {\n  '+body+'\n}':lua?'function '+signature+'\n  '+body+'\nend':'def '+signature+':\n    '+body)+'\n'+(stmt?invoke+(js?';':''):print(invoke));
- return {
-  description:def?'Описывает функцию. Команды внутри выполняются, когда программа вызывает её по имени.':ret?'Завершает текущий вызов и передаёт значение туда, где вызвали функцию.':stmt?'Запускает функцию как отдельный шаг программы.':'Вызывает функцию и подставляет возвращённое значение в подключённый блок.',
-  returns:def?'Определение создаёт функцию.':ret?'Значение из входа «вернуть» получает вызывающий блок.':stmt?'Результат вызова здесь не используется.':'Значение, переданное командой return.',
-  steps:['Создай функцию '+signature+'.',stmt?'Помести внутрь вывод выражения '+expression+'.':'Помести внутрь «вернуть» и подключи выражение '+expression+'.',stmt?'После определения поставь отдельный вызов '+invoke+'.':'После определения поставь вывод и вставь в него вызов '+invoke+'.'],
-  code,output:String(count<=1?8:values.reduce((a,b)=>a+Number(b),0))
- };
-}
-function steps(parent,items){
- if(!items)return;
- const heading=document.createElement('h3'),list=document.createElement('ol');
- heading.textContent='Как собрать из блоков';
- for(const text of items){const item=document.createElement('li');item.textContent=text;list.append(item)}
- parent.append(heading,list);
-}
-
 function builtin(type,lang){
- const chain=chainLesson(type,lang);if(chain)return chain;
- const js=lang==='javascript',lua=lang==='lua';
- const print=s=>js?'console.log('+s+');':'print('+s+')';
- if(['controls_repeat_ext','lua_repeat'].includes(type))return {description:'Повторяет всё, что ты поставишь внутрь блока, указанное число раз. После последнего повтора программа переходит к следующему блоку.',code:js?'for (let i = 0; i < 3; i++) {\n  console.log("Привет");\n}':lua?'for i = 1, 3 do\n  print("Привет")\nend':'for i in range(3):\n    print("Привет")',output:'Привет\nПривет\nПривет',next:'Поставь число 3 в поле повторений, а внутрь цикла — блок вывода с текстом «Привет».'};
- if(['hs_print','text_print','lua_print','js_print'].includes(type))return {description:'Показывает переданное значение в терминале.',code:print('"Привет"'),output:'Привет'};
- if(['controls_if','lua_if'].includes(type))return {description:'Проверяет условие. Когда оно истинно, выполняет блоки внутри ветки «если».',code:js?'if (5 > 2) { console.log("Да"); }':lua?'if 5 > 2 then print("Да") end':'if 5 > 2:\n    print("Да")',output:'Да'};
- if(['controls_whileUntil','lua_while'].includes(type))return {description:'Перед каждым повтором проверяет условие. В режиме «пока» цикл продолжается, пока условие истинно.',code:js?'let n = 2;\nwhile (n > 0) { console.log(n); n--; }':lua?'local n = 2\nwhile n > 0 do\n  print(n)\n  n = n - 1\nend':'n = 2\nwhile n > 0:\n    print(n)\n    n -= 1',output:'2\n1',next:'Измени переменную внутри цикла, чтобы условие могло стать ложным.'};
- if(type==='math_arithmetic')return {description:'Вычисляет результат выбранной операции над двумя числами.',code:print('2 + 3'),output:'5',next:'Вставь результат в вывод или присваивание.'};
- if(type==='variables_set'||type==='variables_get')return {description:type==='variables_set'?'Записывает значение под именем. Позже его можно получить по этому имени.':'Читает текущее значение переменной.',code:(js?'let ':lua?'local ':'')+'score = 5'+(js?';':'')+'\n'+print('score'),output:'5'};
+ if(/_scope_def$|^lua_def$/.test(type))return {description:'Описывает функцию, которую можно вызвать по имени.'};
+ if(/_scope_return$|^lua_return$/.test(type))return {description:'Возвращает значение в место вызова функции.'};
+ if(/_scope_each$|^lua_each$|^controls_forEach$/.test(type))return {description:'Выполняет команды внутри цикла для каждого элемента коллекции.'};
+ if(['controls_repeat_ext','lua_repeat'].includes(type))return {description:'Повторяет всё, что ты поставишь внутрь блока, указанное число раз. После последнего повтора программа переходит к следующему блоку.'};
+ if(['hs_print','text_print','lua_print','js_print'].includes(type))return {description:'Показывает переданное значение в терминале.'};
+ if(['controls_if','lua_if'].includes(type))return {description:'Проверяет условие. Когда оно истинно, выполняет блоки внутри ветки «если».'};
+ if(['controls_whileUntil','lua_while'].includes(type))return {description:'Перед каждым повтором проверяет условие. В режиме «пока» цикл продолжается, пока условие истинно.'};
+ if(type==='math_arithmetic')return {description:'Вычисляет результат выбранной операции над двумя числами.'};
+ if(type==='variables_set'||type==='variables_get')return {description:type==='variables_set'?'Записывает значение под именем. Позже его можно получить по этому имени.':'Читает текущее значение переменной.'};
 }
 function section(parent,title,value){
  if(typeof value!=='string'||!value.trim())return;
@@ -84,8 +29,20 @@ function section(parent,title,value){
 }
 function blockPreview(B,dialog,node,lang,close){
  const title=document.createElement('h3'),scroll=document.createElement('div'),host=document.createElement('div');
- title.textContent='Пример сборки';scroll.className='hsHelpScroll';host.className='hsHelpCanvas';
- close.after(title,scroll);scroll.append(host);
+ title.textContent='Блоки';scroll.className='hsHelpScroll';host.className='hsHelpCanvas';
+ const pair=document.createElement('div'),blocks=document.createElement('section'),source=document.createElement('section');
+ pair.className='hsHelpPair';blocks.append(title,scroll);scroll.append(host);pair.append(blocks,source);close.after(pair);
+ const code=document.createElement('pre'),heading=document.createElement('h3');
+ heading.textContent=({python:'Python',javascript:'JavaScript',lua:'Lua'})[lang];source.append(heading,code);
+ const tabs=document.createElement('div');tabs.className='hsHelpTabs';pair.before(tabs);
+ for(const [view,label] of [['blocks','Блоки'],['code',heading.textContent]]){
+  const button=document.createElement('button');button.type='button';button.textContent=label;
+  button.setAttribute('aria-pressed',String(view==='blocks'));button.onclick=()=>{
+   pair.dataset.view=view;for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab===button));
+  };tabs.append(button);
+ }
+ pair.dataset.view='blocks';
+ let output;
  let w;
  try{
   w=B.inject(host,{readOnly:true,renderer:'zelos',sounds:false,scrollbars:false,zoom:{startScale:.8}});
@@ -127,9 +84,56 @@ function blockPreview(B,dialog,node,lang,close){
   const ret=b.type.endsWith('_scope_return')||b.type==='lua_return';
   const def=b.type.endsWith('_scope_def')||b.type==='lua_def';
   let top=b;
-  if(loop){
+  function assign(name,value){
+   const get=variable(name),set=make('variables_set');
+   set.setFieldValue(get.getFieldValue('VAR'),'VAR');get.dispose(false);plug(set,'VALUE',value);return set;
+  }
+  function link(a,b){a.nextConnection.connect(b.previousConnection);return b}
+  const fn=pack?.function,receiver=pack?.receiverType?.split('.').pop();
+  const bs4=lang==='python'&&(fn==='bs4.BeautifulSoup'||fn==='get_text'&&receiver==='Tag'||fn==='select_one'&&receiver==='BeautifulSoup');
+  if(bs4){
+   function exampleCall(name,owner,args,fallback){
+    const entry=[...packs].find(([type,{block}])=>B.Blocks[type]&&block.function===name&&(!owner||block.receiverType?.split('.').pop()===owner));
+    const call=name===fn?b:entry?make(entry[0]):null;
+    if(!call)return make('hs_expr',{CODE:fallback});
+    if(owner)plug(call,'OBJ',variable(owner==='Tag'?'title':'page'));
+    const parameters=(packs.get(call.type)?.block.parameters)||[];
+    parameters.forEach((p,i)=>{
+     const value=args[i]??(p.type==='boolean'?false:'');
+     plug(call,'ARG'+i,typeof value==='boolean'?make('logic_boolean',{BOOL:value?'TRUE':'FALSE'}):str(value));
+    });return call;
+   }
+   const html='<h1>Привет</h1>';
+   const parse=exampleCall('bs4.BeautifulSoup',null,[html,'html.parser'],'bs4.BeautifulSoup("<h1>Привет</h1>", "html.parser")');
+   top=assign('page',parse);
+   const title=link(top,assign('title',exampleCall('select_one','BeautifulSoup',['h1'],'page.select_one("h1")')));
+   const test=link(title,make('controls_if'));plug(test,'IF0',variable('title'));
+   plug(test,'DO0',print(exampleCall('get_text','Tag',[],'title.get_text()')));output='Привет';
+  }else if(lang==='python'&&(fn==='requests.get'||fn==='text'&&receiver==='Response')){
+   const url='https://example.org';
+   if(fn==='requests.get'){
+    plug(b,'ARG0',str(url));if(b.getInput('ARG1')&&pack.parameters[1]?.name==='timeout')plug(b,'ARG1',num(10));
+    top=assign('response',b);link(top,print(make('hs_expr',{CODE:'response.status_code'})));
+    output='200 при ответе HTTP 200';
+   }else{
+    top=assign('response',make('hs_expr',{CODE:'requests.get("https://example.org")'}));
+    plug(b,'OBJ',variable('response'));link(top,print(b));output='HTML, полученный от сервера';
+   }
+  }else if(lang==='python'&&fn==='flask.Flask'){
+   plug(b,'ARG0',str('demo'));top=assign('app',b);link(top,print(make('hs_expr',{CODE:'app.name'})));output='demo';
+  }else if(loop){
+   output='Привет\nПривет\nПривет';
    plug(b,lua?'N':'TIMES',num(3));plug(b,lua?'BODY':'DO',print(str('Привет')));
+  }else if(/^(?:hs_scope_call|js_scope_call|lua_call)\d+(?:_stmt)?$/.test(b.type)){
+   const args=b.inputList.filter(i=>i.connection),params=args.map((_,i)=>'x'+(i+1));
+   top=make(lua?'lua_def':prefix+'scope_def',{NAME:'score',PARAMS:params.join(', ')});
+   b.setFieldValue('score','NAME');const statement=b.type.endsWith('_stmt');
+   const value=params.length?make(lua?'lua_arg':prefix+'scope_get',{NAME:params[0]}):num(4);
+   if(statement)plug(top,'BODY',print(value));
+   else{const exit=make(lua?'lua_return':prefix+'scope_return');plug(exit,lua?'X':'VALUE',value);plug(top,'BODY',exit)}
+   args.forEach((input,i)=>plug(b,input.name,num(4+i)));link(top,statement?b:print(b));output='4';
   }else if(def||ret){
+   output='8';
    const fn=def?b:make(lua?'lua_def':prefix+'scope_def');
    fn.setFieldValue('double','NAME');fn.setFieldValue('x','PARAMS');
    const exit=ret?b:make(lua?'lua_return':prefix+'scope_return');
@@ -139,11 +143,25 @@ function blockPreview(B,dialog,node,lang,close){
    const call=make(lua?'lua_call1':prefix+'scope_call1',{NAME:'double'});
    plug(call,lua?'A':'A0',num(4));fn.nextConnection.connect(print(call).previousConnection);top=fn;
   }else if(each){
+   output='ключ\nщит';
    const list=make('lists_create_with');list.loadExtraState({itemCount:2});
    plug(list,'ADD0',str('ключ'));plug(list,'ADD1',str('щит'));
    plug(b,b.type==='hs_foreach'?'X':lua?'T':'LIST',list);
    const item=b.getField('VAR')?variable(b.getField('VAR').getText()):make(lua?'lua_arg':prefix+'scope_get',{NAME:b.getFieldValue('NAME')});
    plug(b,b.getInput('BODY')?'BODY':'DO',print(item));
+  }else if(b.type==='controls_if'||b.type==='lua_if'){
+   const cond=make('logic_compare',{OP:'GT'});plug(cond,'A',num(5));plug(cond,'B',num(2));
+   plug(b,lua?'COND':'IF0',cond);plug(b,lua?'YES':'DO0',print(str('Да')));output='Да';
+  }else if(b.type==='controls_whileUntil'||b.type==='lua_while'){
+   const count=()=>variable('n');top=assign('n',num(2));
+   const condition=make('logic_compare',{OP:b.getFieldValue('MODE')==='UNTIL'?'LTE':'GT'});
+   plug(condition,'A',count());plug(condition,'B',num(0));plug(b,lua?'COND':'BOOL',condition);
+   const line=print(count()),minus=make('math_arithmetic',{OP:'MINUS'});
+   plug(minus,'A',count());plug(minus,'B',num(1));link(line,assign('n',minus));plug(b,lua?'BODY':'DO',line);link(top,b);output='2\n1';
+  }else if(b.type==='variables_set'||b.type==='variables_get'){
+   const value=variable('score'),id=value.getFieldValue('VAR');b.setFieldValue(id,'VAR');
+   if(b.type==='variables_set'){plug(b,'VALUE',num(5));link(b,print(value))}
+   else{value.dispose(false);top=assign('score',num(5));link(top,print(b))}output='5';
   }else if(b.type.endsWith('_oop_constructor')){
    const cls=make(prefix+'oop_class',{NAME:'Player'}),name='name';
    b.setFieldValue(name,'PARAMS');const assign=make(prefix+'oop_self_set',{NAME:name});
@@ -167,6 +185,11 @@ function blockPreview(B,dialog,node,lang,close){
     }
    }
   }
+  try{
+   const generator=generators.get(lang)||(lang==='lua'?G:null);
+   code.textContent=generator.workspaceToCode(w).trim()||'Этот блок сам по себе не создаёт строку кода.';
+   if(output)section(source,'Вывод примера',output);
+  }catch(error){code.textContent='Для генерации кода требуется контекст проекта.';console.warn(node.type,error)}
   top.render();top.moveBy(8,8);
   B.renderManagement?.finishQueuedRenders?.().then(()=>{if(dialog.open)size()});
   function size(){
@@ -195,33 +218,6 @@ function show(B,node,label,lang){
   const inputs=p?[...(p.receiverType?['Объект · '+p.receiverType]:[]),...p.parameters.map(a=>(t.parameters?.[a.name]||a.name)+' · '+describe(a.type))]:b.inputList.filter(i=>i.connection).map(i=>i.name+' · '+(i.type===B.inputs.inputTypes.STATEMENT?'действия внутри блока':(i.connection.getCheck()||['значение']).map(describe).join(' / ')));
   section(dialog,'Что подключить',inputs.join('\n'));
   section(dialog,'Что возвращает',lesson.returns||describe(p?.resultType||p?.returns)||(b.outputConnection?(b.outputConnection.getCheck()||['значение для другого блока']).map(describe).join(' / '):'Выполняет действие. Следующий блок продолжает программу.'));
-  steps(dialog,lesson.steps);
-  const example=t.example||p?.example;
-  if(example||lesson.code){
-   section(dialog,'Пример кода',example||lesson.code);
-   section(dialog,'Вывод примера',example?(t.output||(example===p?.example?p?.output:null)):lesson.output);
-  }else if(p){
-   const fn=p.receiverType?'object.'+p.function:p.function;
-   section(dialog,'Форма вызова',fn+(p.kind==='property'?'':'('+p.parameters.map(a=>a.name).join(', ')+')'));
-  }
-  let next=lesson.next;
-  if(p&&!next&&!lesson.steps){
-   if(p.returns==='void')next='Поставь этот блок в цепочку действий. Следующую команду подключи снизу.';
-   else if(p.returns==='boolean')next='Вставь этот блок в условие «если». Внутрь добавь действие для случая, когда функция вернёт истину.';
-   else if(p.returns==='array')next='Подключи результат ко входу коллекции в цикле «для каждого». Внутри цикла можно вывести текущий элемент.';
-   else if(p.resultType)next='Сохрани результат в переменную. Её можно подключить как объект к блоку, который принимает '+p.resultType+'.';
-   else next='Сохрани результат в переменную или подключи к выводу, чтобы увидеть значение при запуске.';
-  }
-  section(dialog,'Как использовать',next);
-  if(p && ['requests.get','bs4.BeautifulSoup','Response.text','BeautifulSoup.select_one','Tag.get_text'].some(key=>lesson===libraryLessons[key])){
-   const details=document.createElement('details'),summary=document.createElement('summary');
-   summary.textContent='Пример: получить заголовок страницы';
-   details.append(summary);
-   steps(details,['Вызови requests.get с адресом и сохрани объект ответа в response. Проверь его методом raise_for_status().','Возьми свойство response.text и передай строку в BeautifulSoup с парсером html.parser.','Вызови select_one("title") у документа. Если тег найден, выведи его get_text(strip=True). Иначе выведи «Без заголовка».']);
-   section(details,'Код Python',pageTitleExample);
-   section(details,'Пример вывода','Для HTML <title>Привет</title> вывод будет «Привет». Если тега title нет — «Без заголовка».');
-   dialog.append(details);
-  }
  }finally{w.dispose()}
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  dialog.addEventListener('keydown',e=>e.stopPropagation());
@@ -239,5 +235,5 @@ function workspaceMenu(B,getLanguage){
   callback:s=>show(B,{type:s.block.type},s.block.toString(70),getLanguage())
  });
 }
-root.HSBlockHelp={row,show,workspaceMenu,register:(type,block,translation)=>packs.set(type,{block,translation})};
+root.HSBlockHelp={setGenerator:(lang,g)=>generators.set(lang,g),row,show,workspaceMenu,register:(type,block,translation)=>packs.set(type,{block,translation})};
 })(globalThis);

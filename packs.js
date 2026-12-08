@@ -77,7 +77,7 @@ function register(p,B,G,O,specs,locale={},original=false){
  }return ordered.map(b=>({kind:'block',type:key(p)+b.id}));
 }
 function read(lang){try{const a=JSON.parse(localStorage.getItem('hbp:'+lang)||'[]');return Array.isArray(a)?a:[]}catch{return []}}
-function boot(lang,B,G,O,specs){const groups=[],original=localStorage.getItem('hbp:original:'+lang)==='1';for(const entry of read(lang)){try{if(entry.pack.language!==lang)continue;groups.push({kind:'category',name:(!original&&entry.locale?._meta?.name)||entry.pack.id,colour:195,contents:register(entry.pack,B,G,O,specs,entry.locale||{},original)})}catch(e){console.error('HBP',e)}}return groups;}
+function boot(lang,B,G,O,specs){globalThis.HSBlockHelp?.setGenerator(lang,G);const groups=[],original=localStorage.getItem('hbp:original:'+lang)==='1';for(const entry of read(lang)){try{if(entry.pack.language!==lang)continue;groups.push({kind:'category',name:(!original&&entry.locale?._meta?.name)||entry.pack.id,colour:195,contents:register(entry.pack,B,G,O,specs,entry.locale||{},original)})}catch(e){console.error('HBP',e)}}return groups;}
 function template(lang){
  const py=lang==='python', library=py?'math':'Math';
  const blocks=py?[

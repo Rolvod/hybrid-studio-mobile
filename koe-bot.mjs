@@ -215,7 +215,10 @@ await session('HELP-HTML-TITLE',async(p,check)=>{
   await p.locator('.hsBlockHelp button').first().click();await click(p,'closeSheet');
   const source=example.replace('https://example.org','http://127.0.0.1:4173/index.html');
   await load(p,fixture('python',[{type:'hs_raw',fields:{CODE:source}}]));
-  return run(p,'Hybrid Studio Mobile');
+  await run(p,'Hybrid Studio Mobile');
+  const noTitle=example.replace('https://example.org','http://127.0.0.1:4173/python/wheel-sources.json');
+  await load(p,fixture('python',[{type:'hs_raw',fields:{CODE:noTitle}}]));
+  return run(p,'Без заголовка');
  });
 });
 await session('BLOCK-HELP',async(p,check)=>{

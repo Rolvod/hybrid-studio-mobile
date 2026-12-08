@@ -250,6 +250,9 @@ await session('BLOCK-HELP',async(p,check)=>{
   await row.locator('.hsHelpButton').tap();
   const guide=p.locator('.hsBlockHelp');
   assert.equal(await guide.locator('.hsHelpCanvas .blocklyDraggable, .hsHelpCanvas .blocklyBlockCanvas [data-id]').count()>0,true);
+  assert(await guide.locator('.hsHelpCanvas').isVisible());
+  await guide.getByRole('button',{name:'Python',exact:true}).tap();
+  assert(await guide.locator('.hsHelpPair pre').first().isVisible());
   assert.match(await guide.innerText(),/range\(3\)/);
   assert.match(await guide.innerText(),/Привет\nПривет\nПривет/);
   await guide.getByRole('button',{name:'Закрыть'}).tap();
